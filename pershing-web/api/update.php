@@ -28,9 +28,9 @@ $PROTECTED = [
 $action = $_GET['action'] ?? 'check';
 
 if ($action === 'check') {
-    // Return local version + remote version (cached 1h).
+    // Return local version + remote version (cached 1h; ?force=1 bypasses the cache).
     $local = get_local_version();
-    $remote = get_remote_version_cached();
+    $remote = get_remote_version_cached(!empty($_GET['force']));
 
     echo json_encode([
         'ok' => true,
@@ -152,8 +152,11 @@ function apply_update(): array {
     $zip->extractTo($tmp_dir);
     $zip->close();
 
-    // GitHub ZIPs extract to RepoName-branch/
-    $extracted = $tmp_dir . '/' . $REPO_NAME . '-' . $BRANCH;
+    // GitHub ZIPs extract to <repo>-<branch>/, where the repo segment follows
+    // GitHub's canonical casing — resolve the folder dynamically instead of
+    // assuming a fixed case (the archive always has exactly one top-level dir).
+    $dirs = glob($tmp_dir . '/*', GLOB_ONLYDIR);
+    $extracted = $dirs[0] ?? ($tmp_dir . '/' . $REPO_NAME . '-' . $BRANCH);
     $source = $extracted . '/pershing-web';
 
     if (!is_dir($source)) {

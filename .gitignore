@@ -8,6 +8,8 @@ pershing-web/data/storm.db-shm
 pershing-web/targets/*/
 !pershing-web/targets/.gitkeep
 pershing-web/log/notifications-state.json
+pershing-web/data/.update-cache.json
+pershing-web/data/.update-backup-*
 
 # local credentials — never commit
 pershing-web/config.php

@@ -149,12 +149,6 @@ if ($route !== 'home' && isset($badge_map[$route])) {
           LIMIT 5
       ")->fetchAll(PDO::FETCH_ASSOC);
 
-      // System health
-      $db_path = realpath(__DIR__ . '/data/storm.db');
-      $db_size = $db_path && file_exists($db_path) ? filesize($db_path) : 0;
-      $total_events = (int) $db->query("SELECT COUNT(*) FROM events")->fetchColumn();
-      $total_media  = (int) $db->query("SELECT COUNT(*) FROM media")->fetchColumn();
-
       // Helper: relative time
       if (!function_exists('dash_relative_time')):
       function dash_relative_time(int $ts): string {
@@ -163,11 +157,6 @@ if ($route !== 'home' && isset($badge_map[$route])) {
           if ($diff < 3600)  return floor($diff / 60) . 'm ago';
           if ($diff < 86400) return floor($diff / 3600) . 'h ago';
           return floor($diff / 86400) . 'd ago';
-      }
-      function dash_format_bytes(int $bytes): string {
-          if ($bytes < 1024) return $bytes . ' B';
-          if ($bytes < 1048576) return round($bytes / 1024, 1) . ' KB';
-          return round($bytes / 1048576, 1) . ' MB';
       }
       endif;
 
@@ -274,7 +263,7 @@ if ($route !== 'home' && isset($badge_map[$route])) {
           </div>
         </div>
 
-        <!-- Right column: Quick Actions + System Health -->
+        <!-- Right column: Quick Actions -->
         <div>
           <div class="dash-section">
             <div class="dash-section-header">
@@ -298,35 +287,6 @@ if ($route !== 'home' && isset($badge_map[$route])) {
                 <svg class="icon"><use href="#i-globe"/></svg>
                 Homograph
               </a>
-            </div>
-          </div>
-
-          <div class="dash-section">
-            <div class="dash-section-header">
-              <svg class="icon"><use href="#i-server"/></svg>
-              <span>System Health</span>
-            </div>
-            <div class="health-list">
-              <div class="health-row">
-                <span class="health-label"><span class="health-dot"></span>Status</span>
-                <span class="health-value" style="color:var(--accent-green)">Operational</span>
-              </div>
-              <div class="health-row">
-                <span class="health-label">PHP</span>
-                <span class="health-value"><?= PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION ?></span>
-              </div>
-              <div class="health-row">
-                <span class="health-label">Database</span>
-                <span class="health-value"><?= dash_format_bytes($db_size) ?></span>
-              </div>
-              <div class="health-row">
-                <span class="health-label">Total events</span>
-                <span class="health-value"><?= number_format($total_events) ?></span>
-              </div>
-              <div class="health-row">
-                <span class="health-label">Total media</span>
-                <span class="health-value"><?= number_format($total_media) ?></span>
-              </div>
             </div>
           </div>
         </div>
@@ -680,8 +640,10 @@ function openUpdateModal() {
 }
 
 async function recheckVersion() {
-  const btn = document.getElementById('upd-check-again');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="icon icon-sm spin"><use href="#i-loader"/></svg> Checking…'; }
+  const body = document.getElementById('update-modal-body');
+  const footer = document.getElementById('update-modal-footer');
+  if (body) body.innerHTML = '<div class="upd-progress"><svg class="icon icon-sm spin"><use href="#i-loader"/></svg> Checking for updates…</div>';
+  if (footer) footer.innerHTML = '<button type="button" class="btn btn-ghost btn-sm" disabled>Close</button>';
   await fetchVersion(true);
   renderUpdateModal();
 }
