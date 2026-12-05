@@ -16,7 +16,7 @@
   --bg-hover:       #1a2840;
   --bg-scrim:       rgba(2, 4, 8, 0.85);
 
-  /* Accent — Cyber Teal */
+  /* Accent — Electric Blue */
   --accent-primary:       #2E7BFF;
   --accent-primary-dim:   #1E5FD0;
   --accent-primary-glow:  rgba(46,123,255,0.18);
@@ -43,8 +43,8 @@
   /* Text */
   --text-primary:   #e8f4ff;
   --text-secondary: #7fa8c9;
-  --text-muted:     #3a5570;
-  --text-disabled:  #1e3048;
+  --text-muted:     #5f7890;
+  --text-disabled:  #3a5068;
   --text-accent:    #2E7BFF;
   --text-code:      #39ff14;
 
@@ -503,7 +503,7 @@ body::after {
   background: var(--accent-primary); color: var(--bg-void);
   box-shadow: 0 0 0 1px var(--accent-primary), var(--glow-sm);
 }
-.btn-primary:hover { background: #33eaff; box-shadow: 0 0 0 1px #33eaff, var(--glow-md); transform: translateY(-1px); }
+.btn-primary:hover { background: #4a8dff; box-shadow: 0 0 0 1px #4a8dff, var(--glow-md); transform: translateY(-1px); }
 .btn-primary:active { transform: translateY(0); }
 .btn-outline {
   background: transparent; color: var(--accent-primary);
@@ -597,7 +597,7 @@ body::after {
   border-radius: var(--radius-md);
   padding: 10px 36px 10px 14px;
   cursor: pointer; outline: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300e5ff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232E7BFF' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
 }
@@ -1294,7 +1294,7 @@ body::after {
 .form-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-primary-muted), var(--glow-sm); }
 .form-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300e5ff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232E7BFF' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   cursor: pointer;
@@ -2412,7 +2412,7 @@ body::after {
   font-weight: 600;
   letter-spacing: .05em;
 }
-.upd-state-new    { background: rgba(0,200,255,.15); color: var(--accent-primary); }
+.upd-state-new    { background: rgba(46,123,255,.15); color: var(--accent-primary); }
 .upd-state-ok     { background: rgba(34,197,94,.15);  color: var(--success, #22c55e); }
 .upd-state-err    { background: rgba(239,68,68,.15);  color: var(--danger, #ef4444); }
 
