@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pershing — Sign in</title>
-  <link rel="icon" type="image/png" href="assets/pershing-icon.png">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/pershing-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <div class="login-card">
     <div class="login-brand">
       <div class="login-brand-mark">
-        <svg class="icon"><use href="#i-shield-check"/></svg>
+        <img src="assets/pershing-mark.png" alt="Pershing" width="44" height="44">
       </div>
       <div>
         <div class="login-title">PERSHING</div>

@@ -55,7 +55,7 @@ function group_badge_total(array $group, array $badges): int {
 ?>
 <aside class="panel-sidebar" id="panelSidebar">
   <a href="panel.php" class="sidebar-brand">
-    <span class="brand-mark"><svg class="icon icon-md"><use href="#i-shield-check"/></svg></span>
+    <span class="brand-mark"><img src="assets/pershing-mark.png" alt="Pershing" width="32" height="32"></span>
     <span class="brand-name">PER<span>SHING</span></span>
   </a>
 
