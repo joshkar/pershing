@@ -1,0 +1,13 @@
+**/.DS_Store
+**/*.swp
+
+# Runtime data (SQLite database, generated clones, state files)
+pershing-web/data/storm.db
+pershing-web/data/storm.db-wal
+pershing-web/data/storm.db-shm
+pershing-web/targets/*/
+!pershing-web/targets/.gitkeep
+pershing-web/log/notifications-state.json
+
+# local credentials — never commit
+pershing-web/config.php
