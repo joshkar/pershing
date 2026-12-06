@@ -23,10 +23,10 @@
   --bg-scrim:       rgba(2, 4, 8, 0.85);
 
   /* Accent — Cyber Teal */
-  --accent-primary:       #00e5ff;
-  --accent-primary-dim:   #00b3cc;
-  --accent-primary-glow:  rgba(0,229,255,0.18);
-  --accent-primary-muted: rgba(0,229,255,0.06);
+  --accent-primary:       #2E7BFF;
+  --accent-primary-dim:   #1E5FD0;
+  --accent-primary-glow:  rgba(46,123,255,0.18);
+  --accent-primary-muted: rgba(46,123,255,0.06);
 
   /* Accent — Neon Green */
   --accent-green:      #39ff14;
@@ -51,14 +51,14 @@
   --text-secondary: #7fa8c9;
   --text-muted:     #3a5570;
   --text-disabled:  #1e3048;
-  --text-accent:    #00e5ff;
+  --text-accent:    #2E7BFF;
   --text-code:      #39ff14;
 
   /* Borders */
-  --border-subtle:  rgba(0,229,255,0.08);
-  --border-default: rgba(0,229,255,0.18);
-  --border-strong:  rgba(0,229,255,0.40);
-  --border-glow:    rgba(0,229,255,0.70);
+  --border-subtle:  rgba(46,123,255,0.08);
+  --border-default: rgba(46,123,255,0.18);
+  --border-strong:  rgba(46,123,255,0.40);
+  --border-glow:    rgba(46,123,255,0.70);
 
   /* ── TYPOGRAPHY ──────────────────────────────
      Refined stack: rounder, more legible,
@@ -120,8 +120,8 @@
   --shadow-xl: 0 16px 60px rgba(0,0,0,0.95);
 
   --glow-sm:   0 0 10px var(--accent-primary-glow);
-  --glow-md:   0 0 22px var(--accent-primary-glow), 0 0 44px rgba(0,229,255,0.06);
-  --glow-lg:   0 0 40px var(--accent-primary-glow), 0 0 80px rgba(0,229,255,0.10);
+  --glow-md:   0 0 22px var(--accent-primary-glow), 0 0 44px rgba(46,123,255,0.06);
+  --glow-lg:   0 0 40px var(--accent-primary-glow), 0 0 80px rgba(46,123,255,0.10);
 
   --glow-green-sm:  0 0 10px var(--accent-green-glow);
   --glow-red-sm:    0 0 10px var(--accent-red-glow);
@@ -149,7 +149,7 @@
 html { scroll-behavior: smooth; background: var(--bg-void); }
 body {
   background: var(--bg-void);
-  background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(0,229,255,0.04) 0%, transparent 65%);
+  background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(46,123,255,0.04) 0%, transparent 65%);
   min-height: 100vh;
   color: var(--text-primary);
   font-family: var(--font-ui);
@@ -398,7 +398,7 @@ body::after {
 .hero-bg {
   position: absolute; inset: 0;
   background:
-    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(0,229,255,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(46,123,255,0.07) 0%, transparent 70%),
     radial-gradient(ellipse 40% 30% at 80% 50%, rgba(57,255,20,0.04) 0%, transparent 60%);
 }
 .hero-grid {
@@ -602,7 +602,7 @@ body::after {
   border-radius: var(--radius-md);
   padding: 10px 36px 10px 14px;
   cursor: pointer; outline: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300e5ff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232E7BFF' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
 }
@@ -624,7 +624,7 @@ body::after {
   white-space: nowrap;
 }
 .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
-.badge-cyan   { background: rgba(0,229,255,0.10); color: var(--accent-primary); border: 1px solid rgba(0,229,255,0.25); }
+.badge-cyan   { background: rgba(46,123,255,0.10); color: var(--accent-primary); border: 1px solid rgba(46,123,255,0.25); }
 .badge-green  { background: rgba(57,255,20,0.08); color: var(--accent-green);   border: 1px solid rgba(57,255,20,0.20); }
 .badge-red    { background: rgba(255,45,85,0.10); color: var(--accent-red);     border: 1px solid rgba(255,45,85,0.25); }
 .badge-amber  { background: rgba(255,184,0,0.10); color: var(--accent-amber);   border: 1px solid rgba(255,184,0,0.25); }
@@ -655,7 +655,7 @@ body::after {
 .sev-high     { background: rgba(255,100,0,0.12);  color: #ff6400;             border: 1px solid rgba(255,100,0,0.30); }
 .sev-medium   { background: rgba(255,184,0,0.10);  color: var(--accent-amber); border: 1px solid rgba(255,184,0,0.30); }
 .sev-low      { background: rgba(57,255,20,0.08);  color: var(--accent-green); border: 1px solid rgba(57,255,20,0.25); }
-.sev-info     { background: rgba(0,229,255,0.08);  color: var(--accent-primary);border: 1px solid rgba(0,229,255,0.20); }
+.sev-info     { background: rgba(46,123,255,0.08);  color: var(--accent-primary);border: 1px solid rgba(46,123,255,0.20); }
 
 /* ── CARDS ─────────────────────────────────────────────── */
 .card {
@@ -666,7 +666,7 @@ body::after {
   transition: border-color var(--dur-base) var(--ease-snap), box-shadow var(--dur-base) var(--ease-snap), transform var(--dur-base) var(--ease-snap);
 }
 .card:hover { border-color: var(--border-default); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
-.card-accent { border-color: var(--border-default); box-shadow: inset 0 1px 0 rgba(0,229,255,0.12); }
+.card-accent { border-color: var(--border-default); box-shadow: inset 0 1px 0 rgba(46,123,255,0.12); }
 .card-accent:hover { border-color: var(--border-strong); box-shadow: var(--glow-md), var(--shadow-lg); }
 .card-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -852,7 +852,7 @@ body::after {
   font-size: var(--text-xs);
   line-height: var(--leading-loose);
 }
-.alert-info    { background: rgba(0,229,255,0.05);  border-color: rgba(0,229,255,0.20);  color: var(--accent-primary); }
+.alert-info    { background: rgba(46,123,255,0.05);  border-color: rgba(46,123,255,0.20);  color: var(--accent-primary); }
 .alert-success { background: rgba(57,255,20,0.04);  border-color: rgba(57,255,20,0.18);  color: var(--accent-green); }
 .alert-warning { background: rgba(255,184,0,0.05);  border-color: rgba(255,184,0,0.20);  color: var(--accent-amber); }
 .alert-error   { background: rgba(255,45,85,0.05);  border-color: rgba(255,45,85,0.20);  color: var(--accent-red); }
@@ -876,7 +876,7 @@ body::after {
   transition: transform var(--dur-base) var(--ease-bounce), background var(--dur-fast);
 }
 .toggle-input:checked ~ .toggle-track {
-  background: rgba(0,229,255,0.15);
+  background: rgba(46,123,255,0.15);
   border-color: var(--accent-primary);
   box-shadow: var(--glow-sm);
 }
@@ -1033,7 +1033,7 @@ body::after {
 .toast-error::before, .toast-error::after { background: var(--accent-red); box-shadow: var(--glow-red-sm); }
 .toast-warning { background: rgba(20,16,4,0.92); border-color: rgba(255,184,0,0.25); }
 .toast-warning::before, .toast-warning::after { background: var(--accent-amber); box-shadow: var(--glow-amber-sm); }
-.toast-info    { background: rgba(4,14,22,0.92); border-color: rgba(0,229,255,0.22); }
+.toast-info    { background: rgba(4,14,22,0.92); border-color: rgba(46,123,255,0.22); }
 .toast-info::before, .toast-info::after { background: var(--accent-primary); box-shadow: var(--glow-sm); }
 .toast-purple  { background: rgba(14,6,24,0.92); border-color: rgba(184,77,255,0.25); }
 .toast-purple::before, .toast-purple::after { background: var(--accent-purple); box-shadow: var(--glow-purple-sm); }
@@ -1047,7 +1047,7 @@ body::after {
 .toast-success .toast-icon { background: rgba(57,255,20,0.12);  color: var(--accent-green); }
 .toast-error   .toast-icon { background: rgba(255,45,85,0.12);  color: var(--accent-red); }
 .toast-warning .toast-icon { background: rgba(255,184,0,0.12);  color: var(--accent-amber); }
-.toast-info    .toast-icon { background: rgba(0,229,255,0.10);  color: var(--accent-primary); }
+.toast-info    .toast-icon { background: rgba(46,123,255,0.10);  color: var(--accent-primary); }
 .toast-purple  .toast-icon { background: rgba(184,77,255,0.12); color: var(--accent-purple); }
 
 .toast-body { flex: 1; min-width: 0; }
@@ -1121,10 +1121,10 @@ body::after {
 .nb-warning::before { background: var(--accent-amber); box-shadow: var(--glow-amber-sm); }
 .nb-warning .notif-banner-title { color: var(--accent-amber); }
 .nb-warning .notif-banner-icon  { background: rgba(255,184,0,0.10); color: var(--accent-amber); }
-.nb-info { background: rgba(4,12,20,0.9); border-color: rgba(0,229,255,0.20); }
+.nb-info { background: rgba(4,12,20,0.9); border-color: rgba(46,123,255,0.20); }
 .nb-info::before { background: var(--accent-primary); box-shadow: var(--glow-sm); }
 .nb-info .notif-banner-title { color: var(--accent-primary); }
-.nb-info .notif-banner-icon  { background: rgba(0,229,255,0.08); color: var(--accent-primary); }
+.nb-info .notif-banner-icon  { background: rgba(46,123,255,0.08); color: var(--accent-primary); }
 
 /* ── NOTIFICATION PANEL ────────────────────────────────── */
 .notif-panel {
@@ -1239,7 +1239,7 @@ body::after {
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.modal-icon-cyan   { background: rgba(0,229,255,0.10);  color: var(--accent-primary); border: 1px solid rgba(0,229,255,0.20); }
+.modal-icon-cyan   { background: rgba(46,123,255,0.10);  color: var(--accent-primary); border: 1px solid rgba(46,123,255,0.20); }
 .modal-icon-red    { background: rgba(255,45,85,0.10);  color: var(--accent-red);     border: 1px solid rgba(255,45,85,0.20); }
 .modal-icon-green  { background: rgba(57,255,20,0.08);  color: var(--accent-green);   border: 1px solid rgba(57,255,20,0.18); }
 .modal-icon-amber  { background: rgba(255,184,0,0.10);  color: var(--accent-amber);   border: 1px solid rgba(255,184,0,0.20); }
@@ -1299,7 +1299,7 @@ body::after {
 .form-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-primary-muted), var(--glow-sm); }
 .form-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300e5ff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232E7BFF' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   cursor: pointer;
@@ -1326,17 +1326,17 @@ body::after {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
   background:
-    linear-gradient(135deg, rgba(0,229,255,0.04) 0%, rgba(184,77,255,0.04) 100%),
+    linear-gradient(135deg, rgba(46,123,255,0.04) 0%, rgba(184,77,255,0.04) 100%),
     repeating-linear-gradient(45deg, var(--bg-raised) 0 6px, var(--bg-base) 6px 12px);
   color: var(--text-muted);
 }
 .photo-thumb svg { width: 38px; height: 38px; opacity: 0.5; }
-.photo-thumb.gradient-1 { background: radial-gradient(circle at 30% 40%, rgba(0,229,255,0.18), transparent 50%), linear-gradient(135deg, #0d1520, #162030); }
+.photo-thumb.gradient-1 { background: radial-gradient(circle at 30% 40%, rgba(46,123,255,0.18), transparent 50%), linear-gradient(135deg, #0d1520, #162030); }
 .photo-thumb.gradient-2 { background: radial-gradient(circle at 70% 30%, rgba(57,255,20,0.16),  transparent 50%), linear-gradient(135deg, #0d1520, #1a2030); }
 .photo-thumb.gradient-3 { background: radial-gradient(circle at 50% 70%, rgba(184,77,255,0.20), transparent 50%), linear-gradient(135deg, #1a1020, #0d1520); }
 .photo-thumb.gradient-4 { background: radial-gradient(circle at 40% 50%, rgba(255,184,0,0.16),  transparent 50%), linear-gradient(135deg, #181408, #0d1520); }
 .photo-thumb.gradient-5 { background: radial-gradient(circle at 60% 40%, rgba(255,45,85,0.18),  transparent 50%), linear-gradient(135deg, #1a0810, #0d1520); }
-.photo-thumb.gradient-6 { background: radial-gradient(circle at 50% 50%, rgba(0,229,255,0.10),  transparent 60%), linear-gradient(135deg, #0a141c, #050a12); }
+.photo-thumb.gradient-6 { background: radial-gradient(circle at 50% 50%, rgba(46,123,255,0.10),  transparent 60%), linear-gradient(135deg, #0a141c, #050a12); }
 .photo-overlay {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: space-between;
@@ -1488,7 +1488,7 @@ body::after {
   position: relative;
   height: 160px;
   background:
-    radial-gradient(circle at 50% 50%, rgba(0,229,255,0.08), transparent 60%),
+    radial-gradient(circle at 50% 50%, rgba(46,123,255,0.08), transparent 60%),
     linear-gradient(180deg, #050a12 0%, #0a141c 100%);
   overflow: hidden;
 }
@@ -1496,8 +1496,8 @@ body::after {
   content: '';
   position: absolute; inset: 0;
   background-image:
-    linear-gradient(rgba(0,229,255,0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,229,255,0.06) 1px, transparent 1px);
+    linear-gradient(rgba(46,123,255,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(46,123,255,0.06) 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
 }
@@ -1507,7 +1507,7 @@ body::after {
   top: 50%; left: 50%;
   width: 200%; height: 200%;
   border-radius: 50%;
-  border: 1px solid rgba(0,229,255,0.08);
+  border: 1px solid rgba(46,123,255,0.08);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -1783,7 +1783,7 @@ body::after {
       <div class="swatch"><div class="swatch-color" style="background:var(--bg-void)"></div><div class="swatch-info"><span class="swatch-name">BG Void</span><span class="swatch-value">#030508</span></div></div>
       <div class="swatch"><div class="swatch-color" style="background:var(--bg-surface)"></div><div class="swatch-info"><span class="swatch-name">Surface</span><span class="swatch-value">#0d1520</span></div></div>
       <div class="swatch"><div class="swatch-color" style="background:var(--bg-overlay)"></div><div class="swatch-info"><span class="swatch-name">Overlay</span><span class="swatch-value">#162030</span></div></div>
-      <div class="swatch"><div class="swatch-color glowing" style="background:var(--accent-primary);box-shadow:var(--glow-md)"></div><div class="swatch-info"><span class="swatch-name">Cyber Cyan</span><span class="swatch-value">#00e5ff</span></div></div>
+      <div class="swatch"><div class="swatch-color glowing" style="background:var(--accent-primary);box-shadow:var(--glow-md)"></div><div class="swatch-info"><span class="swatch-name">Electric Blue</span><span class="swatch-value">#2E7BFF</span></div></div>
       <div class="swatch"><div class="swatch-color glowing" style="background:var(--accent-green);box-shadow:var(--glow-green-sm)"></div><div class="swatch-info"><span class="swatch-name">Neon Green</span><span class="swatch-value">#39ff14</span></div></div>
       <div class="swatch"><div class="swatch-color glowing" style="background:var(--accent-red);box-shadow:var(--glow-red-sm)"></div><div class="swatch-info"><span class="swatch-name">Alert Red</span><span class="swatch-value">#ff2d55</span></div></div>
       <div class="swatch"><div class="swatch-color" style="background:var(--accent-amber)"></div><div class="swatch-info"><span class="swatch-name">Warning</span><span class="swatch-value">#ffb800</span></div></div>
@@ -2147,7 +2147,7 @@ body::after {
         <div class="notif-panel-items">
           <div class="notif-item unread-red"><div class="notif-item-icon" style="background:rgba(255,45,85,0.10);color:var(--accent-red)"><svg class="icon icon-md"><use href="#i-alert-octagon"/></svg></div><div class="notif-item-body"><div class="notif-item-title">Critical Exploit — 192.168.1.105</div><div class="notif-item-msg">CVE-2021-3618 active on port 443 — RCE confirmed</div><div class="notif-item-time">2 min ago</div></div><span class="severity sev-critical" style="font-size:9px;padding:2px 6px;flex-shrink:0">CRIT</span></div>
           <div class="notif-item unread-amber"><div class="notif-item-icon" style="background:rgba(255,184,0,0.10);color:var(--accent-amber)"><svg class="icon icon-md"><use href="#i-alert-triangle"/></svg></div><div class="notif-item-body"><div class="notif-item-title">SSH Brute-force Attempt</div><div class="notif-item-msg">178 failed login attempts from 45.33.32.156</div><div class="notif-item-time">7 min ago</div></div><span class="severity sev-high" style="font-size:9px;padding:2px 6px;flex-shrink:0">HIGH</span></div>
-          <div class="notif-item unread"><div class="notif-item-icon" style="background:rgba(0,229,255,0.08);color:var(--accent-primary)"><svg class="icon icon-md"><use href="#i-target"/></svg></div><div class="notif-item-body"><div class="notif-item-title">Port Scan Complete</div><div class="notif-item-msg">1,483 open ports across 247 hosts discovered</div><div class="notif-item-time">14 min ago</div></div></div>
+          <div class="notif-item unread"><div class="notif-item-icon" style="background:rgba(46,123,255,0.08);color:var(--accent-primary)"><svg class="icon icon-md"><use href="#i-target"/></svg></div><div class="notif-item-body"><div class="notif-item-title">Port Scan Complete</div><div class="notif-item-msg">1,483 open ports across 247 hosts discovered</div><div class="notif-item-time">14 min ago</div></div></div>
           <div class="notif-item unread-green"><div class="notif-item-icon" style="background:rgba(57,255,20,0.08);color:var(--accent-green)"><svg class="icon icon-md"><use href="#i-check"/></svg></div><div class="notif-item-body"><div class="notif-item-title">Payload Delivered</div><div class="notif-item-msg">Session 0x4F2A established — listener active</div><div class="notif-item-time">22 min ago</div></div></div>
           <div class="notif-item" style="opacity:0.55"><div class="notif-item-icon" style="background:var(--bg-raised);color:var(--text-muted)"><svg class="icon icon-md"><use href="#i-info"/></svg></div><div class="notif-item-body"><div class="notif-item-title" style="color:var(--text-secondary)">Scan Profile Updated</div><div class="notif-item-msg">Aggressive preset applied to target group A</div><div class="notif-item-time">1h ago</div></div></div>
         </div>
@@ -2510,8 +2510,8 @@ PORT = <span class="code-number">4444</span>
       </div>
       <div>
         <p class="sub-label">// Glow Effects</p>
-        <div class="token-row"><span class="token-name">--glow-sm</span><span class="token-value">10px cyan</span><div class="token-preview"><div style="height:24px;background:var(--bg-raised);border:1px solid var(--accent-primary);border-radius:6px;box-shadow:var(--glow-sm)"></div></div></div>
-        <div class="token-row"><span class="token-name">--glow-md</span><span class="token-value">22px cyan</span><div class="token-preview"><div style="height:24px;background:var(--bg-raised);border:1px solid var(--accent-primary);border-radius:6px;box-shadow:var(--glow-md)"></div></div></div>
+        <div class="token-row"><span class="token-name">--glow-sm</span><span class="token-value">10px blue</span><div class="token-preview"><div style="height:24px;background:var(--bg-raised);border:1px solid var(--accent-primary);border-radius:6px;box-shadow:var(--glow-sm)"></div></div></div>
+        <div class="token-row"><span class="token-name">--glow-md</span><span class="token-value">22px blue</span><div class="token-preview"><div style="height:24px;background:var(--bg-raised);border:1px solid var(--accent-primary);border-radius:6px;box-shadow:var(--glow-md)"></div></div></div>
         <div class="token-row"><span class="token-name">--glow-green-sm</span><span class="token-value">10px green</span><div class="token-preview"><div style="height:24px;background:var(--bg-raised);border:1px solid var(--accent-green);border-radius:6px;box-shadow:var(--glow-green-sm)"></div></div></div>
         <div class="token-row"><span class="token-name">--glow-red-sm</span><span class="token-value">10px red</span><div class="token-preview"><div style="height:24px;background:var(--bg-raised);border:1px solid var(--accent-red);border-radius:6px;box-shadow:var(--glow-red-sm)"></div></div></div>
       </div>
