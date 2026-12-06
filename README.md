@@ -158,24 +158,6 @@ sudo bash deploy.sh --ip 1.2.3.4 --domain panel.example.com --email you@example.
 
 **1.** Open **Targets**, enter a URL, pick payloads, and hit **Clone &amp; host**. &nbsp;→&nbsp; **2.** Send the generated link to your target. &nbsp;→&nbsp; **3.** Watch captures land under **Devices**, **Credentials**, **Captures**, **Audio**, and **Geo Data**.
 
-<details>
-<summary><b>Security notes &amp; migrating from v2</b></summary>
-
-<br>
-
-- **Change the default credentials** — the deploy script prompts for this.
-- `capture.php` is intentionally public, guarded by slug validation, path-traversal checks, and size/rate caps.
-- `data/` is protected by `router.php` (with `.htaccess` as backup).
-- systemd hardening: `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=full`, `UMask=0077`.
-
-Migrating a v2 install:
-
-```bash
-php pershing-web/tools/migrate-to-sqlite.php   # imports result.txt, meta.json, captures/, audio/ — safe to re-run
-```
-
-</details>
-
 ---
 
 <p align="center">
