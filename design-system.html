@@ -240,17 +240,15 @@ body::after {
 }
 .brand-mark {
   width: 32px; height: 32px;
+  flex: none;
   border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-primary-dim) 100%);
   color: var(--bg-void);
   display: flex; align-items: center; justify-content: center;
   box-shadow: var(--glow-sm);
 }
-.brand-header-img {
-  height: 38px;
-  width: auto;
-  object-fit: contain;
-}
+.brand-mark:has(img) { background: none; box-shadow: none; border-radius: 0; }
+.brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .brand-name {
   font-family: var(--font-display);
   font-size: var(--text-md);
@@ -1732,7 +1730,8 @@ body::after {
 <header class="app-header">
   <div class="app-header-inner">
     <a href="#" class="brand">
-      <img src="st-header.png" alt="Pershing v3" class="brand-header-img">
+      <span class="brand-mark"><img src="pershing-web/assets/pershing-mark.png" alt="Pershing"></span>
+      <span class="brand-name">PER<span>SHING</span></span>
     </a>
 
     <nav class="app-nav">
