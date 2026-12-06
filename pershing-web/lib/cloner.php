@@ -30,9 +30,9 @@
 const CLONER_USER_AGENT          = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
 const CLONER_TIMEOUT             = 12;
 const CLONER_MAX_ASSET_BYTES     = 5 * 1024 * 1024;
-const CLONER_MAX_ASSETS          = 80;
-const CLONER_RENDER_BUDGET_MS    = 8000;   // virtual-time-budget for headless render
-const CLONER_RENDER_TIMEOUT_SEC  = 25;     // hard timeout on the chrome subprocess
+const CLONER_MAX_ASSETS          = 200;
+const CLONER_RENDER_BUDGET_MS    = 20000;  // virtual-time-budget for headless render (SPAs need 15–20s)
+const CLONER_RENDER_TIMEOUT_SEC  = 35;     // hard timeout on the chrome subprocess
 
 /**
  * Public entry point.
@@ -114,8 +114,12 @@ function cloner_clone(string $url, string $target_dir, array $payloads, ?string 
     cloner_inject_base($doc, $url);
 
     $downloaded = 0;
+    $css_origin_map = [];
     cloner_rewrite_assets($doc, $url, $target_dir, $slug, $public_origin, "img",  "src",  $downloaded, $errors);
-    cloner_rewrite_assets($doc, $url, $target_dir, $slug, $public_origin, "link", "href", $downloaded, $errors, ['stylesheet','icon','shortcut icon']);
+    cloner_rewrite_assets($doc, $url, $target_dir, $slug, $public_origin, "link", "href", $downloaded, $errors, ['stylesheet','icon','shortcut icon'], $css_origin_map);
+
+    // Rewrite url() in inline style attributes (background-image etc.)
+    cloner_rewrite_inline_style_urls($doc, $url, $target_dir, $slug, $public_origin, $downloaded, $errors);
 
     // Save the rewritten HTML, then inline our payloads via string injection.
     // We can't use DOMDocument for the script tags because:
@@ -133,6 +137,9 @@ function cloner_clone(string $url, string $target_dir, array $payloads, ?string 
     $html = cloner_inject_payload_html($html, $payloads, $url, '');
 
     file_put_contents($target_dir . '/index.html', $html, LOCK_EX);
+
+    // Post-process downloaded CSS: rewrite url() for fonts/images.
+    cloner_postprocess_css_files($target_dir, $slug, $public_origin, $downloaded, $errors, $css_origin_map);
 
     // Stash the render mode so the operator can see how the clone was made.
     @file_put_contents($target_dir . '/.render-mode', $render_mode, LOCK_EX);
@@ -285,6 +292,7 @@ function cloner_http_get(string $url): array {
         CURLOPT_USERAGENT      => CLONER_USER_AGENT,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_ENCODING       => '',
         CURLOPT_HTTPHEADER     => [
             'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
             'Accept-Language: en-US,en;q=0.9',
@@ -321,6 +329,7 @@ function cloner_http_get_binary(string $url): array {
         CURLOPT_USERAGENT      => CLONER_USER_AGENT,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_ENCODING       => '',
     ]);
     $body = curl_exec($ch);
     $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -370,7 +379,8 @@ function cloner_rewrite_assets(
     string      $attr,
     int        &$downloaded,
     array      &$errors,
-    ?array      $rel_filter = null
+    ?array      $rel_filter = null,
+    ?array     &$css_origin_map = null
 ): void {
     $nodes = iterator_to_array($doc->getElementsByTagName($tag));
     foreach ($nodes as $node) {
@@ -406,6 +416,123 @@ function cloner_rewrite_assets(
         file_put_contents($abspath, $bytes, LOCK_EX);
         $node->setAttribute($attr, $public_url);
         $downloaded++;
+
+        if ($css_origin_map !== null && str_ends_with($filename, '.css')) {
+            $css_origin_map[$filename] = $abs;
+        }
+    }
+}
+
+/**
+ * Download resources referenced via url() inside a CSS string.
+ * Rewrites each url(...) to point to a local copy under assets/.
+ */
+function cloner_rewrite_css_urls(
+    string  $css,
+    string  $css_base_url,
+    string  $target_dir,
+    string  $slug,
+    ?string $public_origin,
+    int    &$downloaded,
+    array  &$errors
+): string {
+    return preg_replace_callback(
+        '/url\(\s*([\'"]?)(.+?)\1\s*\)/i',
+        function ($m) use ($css_base_url, $target_dir, $slug, $public_origin, &$downloaded, &$errors) {
+            $raw = trim($m[2]);
+            if ($downloaded >= CLONER_MAX_ASSETS) return $m[0];
+            if ($raw === '' || str_starts_with($raw, 'data:') || str_starts_with($raw, '#')) return $m[0];
+
+            $abs = cloner_resolve_url($raw, $css_base_url);
+            if ($abs === null) return $m[0];
+
+            [$bytes, $ctype] = cloner_http_get_binary($abs);
+            if ($bytes === null) {
+                $errors[] = "css-url skipped {$abs}";
+                return $m[0];
+            }
+
+            $ext      = cloner_guess_extension($abs, $ctype);
+            $filename = substr(sha1($abs), 0, 12) . ($ext !== '' ? '.' . $ext : '');
+            $relpath  = "assets/{$filename}";
+            $abspath  = $target_dir . '/' . $relpath;
+
+            $local_url = $public_origin !== null
+                ? rtrim($public_origin, '/') . '/' . $slug . '/' . $relpath
+                : $relpath;
+
+            file_put_contents($abspath, $bytes, LOCK_EX);
+            $downloaded++;
+            return 'url(' . $m[1] . $local_url . $m[1] . ')';
+        },
+        $css
+    ) ?? $css;
+}
+
+/**
+ * Walk all elements and rewrite url() inside inline style attributes.
+ */
+function cloner_rewrite_inline_style_urls(
+    DOMDocument $doc,
+    string      $page_url,
+    string      $target_dir,
+    string      $slug,
+    ?string     $public_origin,
+    int        &$downloaded,
+    array      &$errors
+): void {
+    $xpath = new DOMXPath($doc);
+    $nodes = $xpath->query('//*[@style]');
+    if (!$nodes) return;
+
+    foreach ($nodes as $node) {
+        if ($downloaded >= CLONER_MAX_ASSETS) return;
+        $style = $node->getAttribute('style');
+        if (stripos($style, 'url(') === false) continue;
+
+        $rewritten = cloner_rewrite_css_urls(
+            $style, $page_url, $target_dir, $slug, $public_origin, $downloaded, $errors
+        );
+        if ($rewritten !== $style) {
+            $node->setAttribute('style', $rewritten);
+        }
+    }
+}
+
+/**
+ * Post-process downloaded CSS files: rewrite url() inside them so fonts,
+ * images, and other resources load from local copies.
+ */
+function cloner_postprocess_css_files(
+    string  $target_dir,
+    string  $slug,
+    ?string $public_origin,
+    int    &$downloaded,
+    array  &$errors,
+    array   $css_origin_map = []
+): void {
+    $assets_dir = $target_dir . '/assets';
+    if (!is_dir($assets_dir)) return;
+
+    foreach (scandir($assets_dir) ?: [] as $file) {
+        if (!str_ends_with($file, '.css')) continue;
+        $path = $assets_dir . '/' . $file;
+        $css  = @file_get_contents($path);
+        if ($css === false) continue;
+        if (stripos($css, 'url(') === false) continue;
+
+        $base_url = $css_origin_map[$file] ?? (
+            $public_origin !== null
+                ? rtrim($public_origin, '/') . '/' . $slug . '/assets/' . $file
+                : 'assets/' . $file
+        );
+
+        $rewritten = cloner_rewrite_css_urls(
+            $css, $base_url, $target_dir, $slug, $public_origin, $downloaded, $errors
+        );
+        if ($rewritten !== $css) {
+            file_put_contents($path, $rewritten, LOCK_EX);
+        }
     }
 }
 
