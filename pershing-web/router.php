@@ -156,11 +156,13 @@ function router_mime_for(string $ext): string {
         'jpeg' => 'image/jpeg',
         'gif'  => 'image/gif',
         'webp' => 'image/webp',
+        'avif' => 'image/avif',
         'ico'  => 'image/x-icon',
         'woff' => 'font/woff',
         'woff2'=> 'font/woff2',
         'ttf'  => 'font/ttf',
         'otf'  => 'font/otf',
+        'eot'  => 'application/vnd.ms-fontobject',
         'txt'  => 'text/plain; charset=utf-8',
     ];
     return $map[$ext] ?? 'application/octet-stream';
