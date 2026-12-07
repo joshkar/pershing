@@ -35,6 +35,22 @@ def _configure_logging() -> None:
     )
 
 
+def _result_payload(result) -> dict:
+    return {
+        "slug": result.slug,
+        "source_url": result.source_url,
+        "out_dir": str(result.out_dir),
+        "snapshot_dir": str(result.snapshot_dir),
+        "meta_path": str(result.meta_path),
+        "derived": result.derived,
+        "zero_external": result.zero_external,
+        "ok": result.ok,
+        "resources_captured": result.resources_captured,
+        "mode_chosen": getattr(result, "mode_chosen", "adaptive"),
+        "classification": getattr(result, "classification", None),
+    }
+
+
 def _cmd_clone(args: argparse.Namespace) -> int:
     from pershing_adapter.runner import clone
 
@@ -54,18 +70,31 @@ def _cmd_clone(args: argparse.Namespace) -> int:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2
 
-    payload = {
-        "slug": result.slug,
-        "source_url": result.source_url,
-        "out_dir": str(result.out_dir),
-        "snapshot_dir": str(result.snapshot_dir),
-        "meta_path": str(result.meta_path),
-        "derived": result.derived,
-        "zero_external": result.zero_external,
-        "ok": result.ok,
-        "resources_captured": result.resources_captured,
-    }
-    print(json.dumps(payload, ensure_ascii=False))
+    print(json.dumps(_result_payload(result), ensure_ascii=False))
+    return 0 if result.ok else 1
+
+
+def _cmd_agentic(args: argparse.Namespace) -> int:
+    from pershing_adapter.runner import clone_agentic
+
+    extra = set(args.allow_host or [])
+    try:
+        result = clone_agentic(
+            url=args.url,
+            slug=args.slug,
+            out_dir=Path(args.out),
+            capture_endpoint=args.capture_endpoint,
+            title=args.title,
+            extra_allowed_hosts=extra,
+            allow_llm=not args.no_llm,
+            python_bin=args.python_bin,
+            plugin_timeout=args.plugin_timeout,
+        )
+    except Exception as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 2
+
+    print(json.dumps(_result_payload(result), ensure_ascii=False))
     return 0 if result.ok else 1
 
 
@@ -99,6 +128,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Per-event plugin timeout in seconds (default 60).",
     )
     clone.set_defaults(func=_cmd_clone)
+
+    agentic = sub.add_parser(
+        "agentic",
+        help="Classify the target, then dispatch to adaptive capture or proxy mode.",
+    )
+    agentic.add_argument("--url", required=True)
+    agentic.add_argument("--slug", required=True)
+    agentic.add_argument("--out", required=True)
+    agentic.add_argument("--capture-endpoint", required=True)
+    agentic.add_argument("--title", default=None)
+    agentic.add_argument("--allow-host", action="append", default=None)
+    agentic.add_argument("--no-llm", action="store_true",
+                         help="Skip the LLM fallback even if AI provider is configured.")
+    agentic.add_argument("--python-bin", default=None)
+    agentic.add_argument("--plugin-timeout", type=float, default=60.0)
+    agentic.set_defaults(func=_cmd_agentic)
 
     return p
 

@@ -44,9 +44,9 @@ function reply(int $code, array $payload): void {
 $action = $_REQUEST['action'] ?? '';
 
 /* ------------------------------------------------------------------ *
- *  start — spawn adaptive capture in the background
+ *  start — spawn adaptive (or explicit-proxy) capture in the background
  * ------------------------------------------------------------------ */
-if ($action === 'start' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($action === 'start' || $action === 'start_agentic') && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $url  = trim((string) ($_POST['url']  ?? ''));
     $slug = strtolower(trim((string) ($_POST['slug'] ?? '')));
 
@@ -83,7 +83,37 @@ if ($action === 'start' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($h !== '' && preg_match('/^[a-z0-9.-]+$/', $h)) $extra_hosts[] = $h;
     }
 
+    // Dynamic mode may ask explicitly for live proxy; Agentic picks itself.
+    $force_proxy = (string) ($_POST['mode'] ?? '') === 'proxy';
+
     $target_dir = "$targets_root/$slug";
+    $target_host = (string) parse_url($url, PHP_URL_HOST);
+
+    // Explicit proxy request from Dynamic: no subprocess, no snapshot.
+    // Just set up the target row + meta.json; lib/proxy.php does the rest
+    // when victims hit /<slug>/proxy/.
+    if ($force_proxy) {
+        @mkdir($target_dir, 0755, true);
+        store_target_create($slug, $url, $target_host, [], [], 'proxy', '', 'proxy');
+        $meta = [
+            'slug'        => $slug,
+            'url'         => $url,
+            'host'        => $target_host,
+            'mode'        => 'proxy',
+            'engine'      => 'live-proxy',
+            'created_at'  => time(),
+        ];
+        @file_put_contents("$target_dir/meta.json", json_encode($meta, JSON_PRETTY_PRINT), LOCK_EX);
+        reply(200, [
+            'ok'       => true,
+            'slug'     => $slug,
+            'state'    => 'done',
+            'mode'     => 'proxy',
+            'poll'     => null,
+        ]);
+    }
+
+    $subcommand = $action === 'start_agentic' ? 'agentic' : 'clone';
     $started    = adaptive_start([
         'slug'             => $slug,
         'url'              => $url,
@@ -91,25 +121,25 @@ if ($action === 'start' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         'capture_endpoint' => $capture_endpoint,
         'title'            => $title,
         'extra_hosts'      => $extra_hosts,
+        'subcommand'       => $subcommand,
     ]);
     if (!$started['ok']) {
         reply(500, ['ok' => false, 'error' => $started['error'] ?? 'start failed']);
     }
 
     // Reserve a DB row so the target shows up in the list immediately with
-    // state=pending; the finish-up step below will fill in render_mode when
-    // the subprocess is done. We keep mode='adaptive' so the router knows how
-    // to serve it (see Phase 3).
-    $target_host = (string) parse_url($url, PHP_URL_HOST);
+    // state=pending. For agentic the mode may flip to 'proxy' on completion
+    // — status endpoint upgrades the row then.
     store_target_create($slug, $url, $target_host, [], [], 'loom', '', 'adaptive');
 
     reply(200, [
-        'ok'     => true,
-        'slug'   => $slug,
-        'pid'    => $started['pid'] ?? null,
-        'state'  => 'pending',
-        'poll'   => "/api/clone_v2.php?action=status&slug=" . urlencode($slug),
-        'cancel' => "/api/clone_v2.php?action=cancel&slug=" . urlencode($slug),
+        'ok'         => true,
+        'slug'       => $slug,
+        'pid'        => $started['pid'] ?? null,
+        'state'      => 'pending',
+        'subcommand' => $subcommand,
+        'poll'       => "/api/clone_v2.php?action=status&slug=" . urlencode($slug),
+        'cancel'     => "/api/clone_v2.php?action=cancel&slug=" . urlencode($slug),
     ]);
 }
 
@@ -133,14 +163,20 @@ if ($action === 'status' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $result = $status['result'];
         $derived       = (bool) ($result['derived'] ?? false);
         $zero_external = (bool) ($result['zero_external'] ?? false);
-        $meta_update = [
-            'render_mode' => $derived ? 'loom-derived' : 'loom',
-        ];
-        // Keep DB in sync with meta.json — store.php's update is tolerant of
-        // columns the row doesn't have, so we only touch render_mode.
-        store_target_update($slug, $meta_update);
-        $status['derived']       = $derived;
-        $status['zero_external'] = $zero_external;
+        $mode_chosen   = (string) ($result['mode_chosen'] ?? 'adaptive');
+
+        $update = ['render_mode' => $derived ? 'loom-derived' : 'loom'];
+        // Agentic may have flipped the mode to live-proxy — mirror to DB so the
+        // router (and the panel list) pick the right serving path.
+        if ($mode_chosen === 'proxy') {
+            $update['mode']        = 'proxy';
+            $update['render_mode'] = 'proxy';
+        }
+        store_target_update($slug, $update);
+        $status['derived']        = $derived;
+        $status['zero_external']  = $zero_external;
+        $status['mode_chosen']    = $mode_chosen;
+        $status['classification'] = $result['classification'] ?? null;
     }
     reply(200, ['ok' => true, 'slug' => $slug] + $status);
 }

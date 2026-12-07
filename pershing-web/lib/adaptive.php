@@ -77,9 +77,12 @@ function adaptive_read_state(string $run_dir): string {
 /**
  * Spawn the adapter CLI detached and return immediately.
  *
+ * `subcommand` is either 'clone' (adaptive-only, no classification) or
+ * 'agentic' (adapter classifies the root URL first and picks the mode).
+ *
  * @param array{
  *   slug: string, url: string, out_dir: string, capture_endpoint: string,
- *   title?: ?string, extra_hosts?: list<string>
+ *   title?: ?string, extra_hosts?: list<string>, subcommand?: string
  * } $args
  * @return array{ok:bool, pid?:int, run_dir?:string, error?:string}
  */
@@ -90,6 +93,10 @@ function adaptive_start(array $args): array {
     $capture_endpoint = $args['capture_endpoint'];
     $title            = $args['title']       ?? null;
     $extra_hosts      = $args['extra_hosts'] ?? [];
+    $subcommand       = $args['subcommand']  ?? 'clone';
+    if (!in_array($subcommand, ['clone', 'agentic'], true)) {
+        return ['ok' => false, 'error' => "unknown subcommand: {$subcommand}"];
+    }
 
     $python = adaptive_resolve_python();
     if ($python === null) {
@@ -103,7 +110,7 @@ function adaptive_start(array $args): array {
     $cmd = [
         escapeshellarg($python),
         '-m', 'pershing_adapter',
-        'clone',
+        $subcommand,
         '--url', escapeshellarg($url),
         '--slug', escapeshellarg($slug),
         '--out', escapeshellarg($target_dir),

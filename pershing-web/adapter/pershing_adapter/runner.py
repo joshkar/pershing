@@ -38,6 +38,8 @@ class RunResult:
     zero_external: bool
     ok: bool
     resources_captured: int
+    mode_chosen: str = "adaptive"          # "adaptive" | "proxy"
+    classification: dict | None = None     # classifier verdict, if agentic
 
 
 def clone(
@@ -179,6 +181,134 @@ def clone(
         zero_external=bool(report.zero_external),
         ok=bool(report.ok),
         resources_captured=len(cap.resources),
+    )
+
+
+def clone_agentic(
+    *,
+    url: str,
+    slug: str,
+    out_dir: Path,
+    capture_endpoint: str,
+    title: str | None = None,
+    extra_allowed_hosts: set[str] | None = None,
+    allow_llm: bool = True,
+    python_bin: str | None = None,
+    plugin_timeout: float = 60.0,
+) -> RunResult:
+    """Fetch the root URL, classify it, then dispatch to adaptive or proxy mode.
+
+    * `landing` / `login_static` → standard adaptive capture via `clone()`.
+    * `login_needs_server_verification` → **doesn't capture**: just writes a
+      Pershing-compatible `meta.json` with `mode='proxy'` so the existing
+      proxy engine (lib/proxy.php) picks the target up at serve time.
+    * `unknown` → treated as `landing` (safe default). The `classification`
+      field on the result lets the panel surface this to the operator.
+    """
+    import urllib.request as _ur
+    from urllib.parse import urlparse
+
+    from pershing_adapter.classify import PageClass, classify_page
+    from pershing_adapter.run_meta import write_meta
+
+    parsed = urlparse(url)
+    host = parsed.hostname
+    if not host:
+        raise ValueError(f"target url has no host: {url!r}")
+
+    # Fetch a single plain GET for the classifier. One request, no capture,
+    # same host-only allow-list the adapter would use anyway.
+    req = _ur.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 Pershing-Classifier",
+        "Accept": "text/html,application/xhtml+xml",
+    })
+    try:
+        with _ur.urlopen(req, timeout=20) as r:
+            root_html = r.read().decode("utf-8", errors="replace")
+    except Exception as e:
+        log.warning("agentic.root_fetch_failed", error=str(e))
+        root_html = ""
+
+    verdict = classify_page(root_html, url, allow_llm=allow_llm)
+    log.info(
+        "agentic.classified",
+        page_class=verdict.page_class.value,
+        confidence=verdict.confidence,
+        source=verdict.source,
+        llm_used=verdict.llm_used,
+    )
+
+    out_dir = out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    if verdict.page_class is PageClass.LOGIN_NEEDS_LIVE:
+        # Proxy handoff: the existing lib/proxy.php engine owns live mode.
+        # We just drop a meta.json so the panel + router find it and show it
+        # as `mode=proxy`.
+        meta_path = write_meta(
+            out_dir=out_dir,
+            slug=slug,
+            source_url=url,
+            title=title,
+            snapshot_dir=out_dir,          # unused for proxy; keep shape stable
+            manifest_path=out_dir / "meta.json",
+            derived=False,
+            zero_external=False,
+        )
+        # Rewrite meta.json so mode=proxy (the generic writer assumed adaptive).
+        import json as _json
+        meta = _json.loads(meta_path.read_text(encoding="utf-8"))
+        meta["mode"] = "proxy"
+        meta["engine"] = "live-proxy"
+        meta["classification"] = verdict.to_json()
+        meta_path.write_text(_json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        return RunResult(
+            slug=slug,
+            source_url=url,
+            out_dir=out_dir,
+            snapshot_dir=out_dir,
+            manifest_path=meta_path,
+            meta_path=meta_path,
+            derived=False,
+            zero_external=False,
+            ok=True,
+            resources_captured=0,
+            mode_chosen="proxy",
+            classification=verdict.to_json(),
+        )
+
+    # Everything else (landing, login_static, unknown) → adaptive snapshot.
+    result = clone(
+        url=url,
+        slug=slug,
+        out_dir=out_dir,
+        capture_endpoint=capture_endpoint,
+        title=title,
+        extra_allowed_hosts=extra_allowed_hosts,
+        python_bin=python_bin,
+        plugin_timeout=plugin_timeout,
+    )
+    # Fold classification into meta.json for the panel to render.
+    import json as _json
+    meta = _json.loads(result.meta_path.read_text(encoding="utf-8"))
+    meta["classification"] = verdict.to_json()
+    result.meta_path.write_text(_json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Replace the frozen RunResult with one carrying the mode_chosen + classification.
+    return RunResult(
+        slug=result.slug,
+        source_url=result.source_url,
+        out_dir=result.out_dir,
+        snapshot_dir=result.snapshot_dir,
+        manifest_path=result.manifest_path,
+        meta_path=result.meta_path,
+        derived=result.derived,
+        zero_external=result.zero_external,
+        ok=result.ok,
+        resources_captured=result.resources_captured,
+        mode_chosen="adaptive",
+        classification=verdict.to_json(),
     )
 
 
