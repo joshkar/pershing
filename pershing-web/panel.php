@@ -109,6 +109,9 @@ if ($route !== 'home' && isset($badge_map[$route])) {
             </div>
           </div>
         </div>
+        <button class="icon-btn" aria-label="AI provider" type="button" onclick="openAiSettings()" title="AI provider config">
+          <svg class="icon icon-md"><use href="#i-zap"/></svg>
+        </button>
         <button class="icon-btn" aria-label="Account settings" type="button" onclick="openModal('modal-settings')">
           <svg class="icon icon-md"><use href="#i-settings"/></svg>
         </button>
@@ -416,6 +419,85 @@ if ($route !== 'home' && isset($badge_map[$route])) {
   </div>
 </div>
 
+<!-- ── AI PROVIDER MODAL ──────────────────────────────── -->
+<div class="modal-scrim" id="modal-ai-settings" onclick="handleScrimClick(event,'modal-ai-settings')">
+  <div class="modal modal-md" onclick="event.stopPropagation()">
+    <form id="ai-settings-form" onsubmit="saveAiSettings(event)" autocomplete="off">
+      <div class="modal-header">
+        <div class="modal-header-left">
+          <div class="modal-icon modal-icon-cyan"><svg class="icon icon-md"><use href="#i-zap"/></svg></div>
+          <div>
+            <div class="modal-title">AI PROVIDER</div>
+            <div class="modal-subtitle">// used by Agentic mode to classify each target</div>
+          </div>
+        </div>
+        <button type="button" class="modal-x" onclick="closeModal('modal-ai-settings')"><svg class="icon icon-sm"><use href="#i-x"/></svg></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="ai-provider">Provider</label>
+          <select id="ai-provider" name="provider" class="form-input" onchange="onAiProviderChange()" required>
+            <option value="openrouter">OpenRouter</option>
+            <option value="openai">OpenAI (or OpenAI-compatible)</option>
+            <option value="custom">Custom OpenAI-compatible</option>
+          </select>
+          <span class="form-hint">// OpenRouter → one key, every model · OpenAI → native · Custom → any OpenAI-shaped API</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="ai-base-url">Base URL</label>
+          <input id="ai-base-url" name="base_url" type="url" class="form-input" required
+                 placeholder="https://openrouter.ai/api/v1">
+          <span class="form-hint">// chat/completions is appended automatically</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="ai-model">Model</label>
+          <input id="ai-model" name="model" list="ai-model-suggest" class="form-input" required
+                 placeholder="moonshotai/kimi-k3.1-pro">
+          <datalist id="ai-model-suggest"></datalist>
+          <span class="form-hint">// free text · see the datalist for defaults</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="ai-key">API key</label>
+          <div style="display:flex;gap:var(--space-2);align-items:stretch">
+            <input id="ai-key" name="key" type="password" class="form-input"
+                   autocomplete="new-password" placeholder="leave blank to keep current"
+                   style="flex:1;font-family:var(--font-mono)">
+            <button type="button" class="btn btn-outline btn-sm" onclick="togglePasswordVisibility('ai-key','ai-key-eye')" title="Show/hide">
+              <svg class="icon icon-sm" id="ai-key-eye"><use href="#i-eye"/></svg>
+            </button>
+          </div>
+          <span class="form-hint">// encrypted locally with libsodium · currently: <code id="ai-key-masked">—</code></span>
+        </div>
+
+        <div class="form-group" style="display:flex;gap:var(--space-2);align-items:center">
+          <button type="button" class="btn btn-outline btn-sm" id="ai-test-btn" onclick="testAiConnection()">
+            <svg class="icon icon-sm"><use href="#i-activity"/></svg>
+            Test connection
+          </button>
+          <span id="ai-test-status" class="form-hint" style="margin:0">// click to probe /chat/completions with 3 tokens</span>
+        </div>
+
+        <div class="login-error" id="ai-settings-error" style="display:none">
+          <svg class="icon icon-sm"><use href="#i-alert-octagon"/></svg>
+          <span id="ai-settings-error-msg"></span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modal-ai-settings')">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm" id="ai-settings-save">
+          <svg class="icon icon-sm"><use href="#i-save"/></svg>
+          Save
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- ── UPDATE MODAL ────────────────────────────────────── -->
 <div class="modal-scrim" id="modal-update" onclick="handleScrimClick(event,'modal-update')">
   <div class="modal modal-md" onclick="event.stopPropagation()">
@@ -488,9 +570,13 @@ function generatePassword(len = 20) {
   document.getElementById('settings-eye').querySelector('use').setAttribute('href', '#i-eye-off');
 }
 
-function togglePasswordVisibility() {
-  const input = document.getElementById('settings-password');
-  const eye = document.getElementById('settings-eye').querySelector('use');
+function togglePasswordVisibility(inputId, eyeId) {
+  inputId = inputId || 'settings-password';
+  eyeId = eyeId || 'settings-eye';
+  const input = document.getElementById(inputId);
+  const eyeEl = document.getElementById(eyeId);
+  if (!input || !eyeEl) return;
+  const eye = eyeEl.querySelector('use') || eyeEl;
   if (input.type === 'password') {
     input.type = 'text';
     eye.setAttribute('href', '#i-eye-off');
@@ -499,6 +585,143 @@ function togglePasswordVisibility() {
     eye.setAttribute('href', '#i-eye');
   }
 }
+
+/* ── AI PROVIDER SETTINGS ────────────────────────────── */
+
+let aiPresets = null;
+
+async function openAiSettings() {
+  openModal('modal-ai-settings');
+  try {
+    const r = await fetch('api/ai_settings.php', { credentials: 'same-origin' });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'load failed');
+    aiPresets = j.presets;
+    renderAiForm(j.config);
+  } catch (e) {
+    showAiError(e.message);
+  }
+}
+window.openAiSettings = openAiSettings;
+
+function renderAiForm(cfg) {
+  const $prov  = document.getElementById('ai-provider');
+  const $base  = document.getElementById('ai-base-url');
+  const $model = document.getElementById('ai-model');
+  const $mask  = document.getElementById('ai-key-masked');
+  const $key   = document.getElementById('ai-key');
+  const $test  = document.getElementById('ai-test-status');
+
+  $prov.value = cfg.provider || 'openrouter';
+  $base.value = cfg.base_url || (aiPresets?.[$prov.value]?.base_url ?? '');
+  $model.value = cfg.model || (aiPresets?.[$prov.value]?.default_model ?? '');
+  $mask.textContent = cfg.key_masked || '—';
+  $key.value = '';
+  refreshAiModelDatalist($prov.value);
+
+  if (cfg.last_tested_at) {
+    const ago = Math.max(1, Math.round((Date.now() / 1000 - cfg.last_tested_at) / 60));
+    if (cfg.last_test_ok === true) {
+      $test.textContent = `✓ connected · tested ${ago}m ago`;
+      $test.style.color = 'var(--accent-success, #30d158)';
+    } else if (cfg.last_test_ok === false) {
+      $test.textContent = `✕ last test failed: ${cfg.last_error || 'unknown'}`;
+      $test.style.color = 'var(--accent-danger, #ff6b6b)';
+    }
+  } else {
+    $test.textContent = '// click to probe /chat/completions with 3 tokens';
+    $test.style.color = '';
+  }
+}
+
+function onAiProviderChange() {
+  const prov = document.getElementById('ai-provider').value;
+  const preset = aiPresets?.[prov];
+  if (!preset) return;
+  const $base  = document.getElementById('ai-base-url');
+  const $model = document.getElementById('ai-model');
+  if (preset.base_url && !$base.dataset.userEdited) $base.value = preset.base_url;
+  if (preset.default_model && !$model.dataset.userEdited) $model.value = preset.default_model;
+  refreshAiModelDatalist(prov);
+}
+window.onAiProviderChange = onAiProviderChange;
+
+function refreshAiModelDatalist(prov) {
+  const dl = document.getElementById('ai-model-suggest');
+  dl.innerHTML = '';
+  const suggest = aiPresets?.[prov]?.suggested || [];
+  for (const s of suggest) {
+    const opt = document.createElement('option');
+    opt.value = s;
+    dl.appendChild(opt);
+  }
+}
+
+async function saveAiSettings(e) {
+  e.preventDefault();
+  const $save = document.getElementById('ai-settings-save');
+  $save.disabled = true;
+  showAiError('');
+  try {
+    const fd = new FormData(document.getElementById('ai-settings-form'));
+    fd.append('action', 'save');
+    const r = await fetch('api/ai_settings.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || 'save failed');
+    renderAiForm(j.config);
+    fireToast('success', 'AI PROVIDER SAVED', 'provider: ' + j.config.provider + ' · model: ' + j.config.model);
+  } catch (err) {
+    showAiError(err.message);
+  } finally {
+    $save.disabled = false;
+  }
+}
+window.saveAiSettings = saveAiSettings;
+
+async function testAiConnection() {
+  const $btn    = document.getElementById('ai-test-btn');
+  const $status = document.getElementById('ai-test-status');
+  $btn.disabled = true;
+  $status.textContent = 'probing…';
+  $status.style.color = '';
+  try {
+    const fd = new FormData();
+    fd.append('action', 'test');
+    const r = await fetch('api/ai_settings.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+    const j = await r.json();
+    if (j.ok) {
+      $status.textContent = `✓ connected · ${j.latency_ms}ms`;
+      $status.style.color = 'var(--accent-success, #30d158)';
+      fireToast('success', 'AI OK', `${j.latency_ms}ms round-trip`);
+    } else {
+      $status.textContent = `✕ ${j.error || 'test failed'}`;
+      $status.style.color = 'var(--accent-danger, #ff6b6b)';
+      fireToast('error', 'AI TEST FAILED', j.error || 'unknown');
+    }
+  } catch (e) {
+    $status.textContent = '✕ ' + e.message;
+    $status.style.color = 'var(--accent-danger, #ff6b6b)';
+  } finally {
+    $btn.disabled = false;
+  }
+}
+window.testAiConnection = testAiConnection;
+
+function showAiError(msg) {
+  const box = document.getElementById('ai-settings-error');
+  const m = document.getElementById('ai-settings-error-msg');
+  if (!msg) { box.style.display = 'none'; return; }
+  m.textContent = msg;
+  box.style.display = '';
+}
+
+// Track whether the user edited baseURL/model so provider-change doesn't clobber their input.
+document.addEventListener('DOMContentLoaded', () => {
+  for (const id of ['ai-base-url', 'ai-model']) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => { el.dataset.userEdited = '1'; });
+  }
+});
 
 /* Toast (compact, just for save feedback) */
 let toastCount = 0;
