@@ -72,7 +72,7 @@ if ($action === 'start' && $_SERVER['REQUEST_METHOD'] === 'POST') {
               || (($_SERVER['REQUEST_SCHEME'] ?? '') === 'https');
     $proto  = $is_https ? 'https' : 'http';
     $host   = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-    $capture_endpoint = "{$proto}://{$host}/api/capture.php?slug=" . urlencode($slug);
+    $capture_endpoint = "{$proto}://{$host}/api/capture.php?slug=" . urlencode($slug) . "&kind=cred";
 
     $title_raw = trim((string) ($_POST['title'] ?? ''));
     $title     = $title_raw === '' ? null : mb_substr($title_raw, 0, 120);

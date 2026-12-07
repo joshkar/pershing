@@ -55,7 +55,17 @@ if ($kind === 'device' || $kind === 'geo' || $kind === 'cred') {
     $data = json_decode($raw ?: '', true);
     if (!is_array($data)) {
         $raw_str = (string) $raw;
-        $data = ['raw' => function_exists('mb_substr') ? mb_substr($raw_str, 0, 4000) : substr($raw_str, 0, 4000)];
+        $ct = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
+        // Adaptive snapshots rewrite <form action> to this endpoint, so their
+        // submissions arrive as application/x-www-form-urlencoded. Parse them
+        // into a structured payload so captures aren't a single `raw` blob.
+        if (str_starts_with($ct, 'application/x-www-form-urlencoded')) {
+            parse_str($raw_str, $parsed);
+            if (is_array($parsed) && $parsed) $data = $parsed;
+        }
+        if (!is_array($data)) {
+            $data = ['raw' => function_exists('mb_substr') ? mb_substr($raw_str, 0, 4000) : substr($raw_str, 0, 4000)];
+        }
     }
 
     store_event_add($slug, $kind, $data, $now);

@@ -119,6 +119,37 @@ function store_ensure_schema(PDO $pdo): void {
             PRAGMA user_version = 2;
         ");
         $pdo->exec("COMMIT");
+        $version = 2;
+    }
+
+    if ($version < 3) {
+        // v3: relax the mode CHECK so the adaptive engine (Loom-backed) can be
+        // stored alongside the legacy 'clone' and 'proxy' modes. SQLite can't
+        // ALTER a CHECK constraint in place, so we rebuild the table.
+        // App-level validation in api/clone_v2.php and api/targets.php gates
+        // mode values before insert.
+        $pdo->exec("BEGIN EXCLUSIVE");
+        $pdo->exec("
+            CREATE TABLE targets__new (
+                slug        TEXT PRIMARY KEY,
+                url         TEXT NOT NULL,
+                host        TEXT NOT NULL DEFAULT '',
+                payloads    TEXT NOT NULL DEFAULT '[]',
+                consent     TEXT NOT NULL DEFAULT '{}',
+                render_mode TEXT NOT NULL DEFAULT 'http',
+                custom_js   TEXT NOT NULL DEFAULT '',
+                created_at  INTEGER NOT NULL DEFAULT 0,
+                mode        TEXT NOT NULL DEFAULT 'clone'
+            );
+            INSERT INTO targets__new
+                (slug, url, host, payloads, consent, render_mode, custom_js, created_at, mode)
+                SELECT slug, url, host, payloads, consent, render_mode, custom_js, created_at, mode
+                FROM targets;
+            DROP TABLE targets;
+            ALTER TABLE targets__new RENAME TO targets;
+            PRAGMA user_version = 3;
+        ");
+        $pdo->exec("COMMIT");
     }
 }
 
