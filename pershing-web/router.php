@@ -87,6 +87,21 @@ if ($slug !== '' && cloner_valid_slug($slug)) {
 
     $target_dir = $targets_root . '/' . $slug;
     if (is_dir($target_dir)) {
+        $mode = $target_check['mode'] ?? ($target_check ? 'clone' : null);
+        if ($mode === null) {
+            // DB row not yet in cache — try once more now that we know the dir exists.
+            $target_check = store_target_get($slug);
+            $mode = $target_check['mode'] ?? 'clone';
+        }
+
+        // ── Adaptive mode — reverse-proxy to the target's pywb snapshot server ──
+        if ($mode === 'adaptive') {
+            require_once __DIR__ . '/lib/adaptive_serve.php';
+            router_handle_adaptive($slug, $target_dir, $rest);
+            exit;
+        }
+
+        // ── Legacy static clone ──
         // /<slug>  or  /<slug>/  →  index.html
         if (count($rest) === 0) {
             $index = $target_dir . '/index.html';
@@ -140,6 +155,116 @@ function router_serve_file(string $path): void {
     header('Content-Length: ' . filesize($path));
     header('X-Content-Type-Options: nosniff');
     readfile($path);
+}
+
+/**
+ * Reverse-proxy everything under /<slug>/ to the target's pywb snapshot server.
+ *
+ * pywb is started lazily (first-visitor trigger); if it isn't up yet we wait
+ * briefly, otherwise return 503. The source URL from meta.json decides what
+ * archived entry we ask pywb to replay:
+ *
+ *   `/<slug>/`                      → pywb `/` (Loom's synthesized index +
+ *                                    iframe into the archived page)
+ *   `/<slug>/snapshot/mp_/<u>/x`    → pywb `/snapshot/mp_/<u>/x`  (iframe +
+ *                                    rewritten in-page URLs come back here)
+ *   `/<slug>/<extra>`               → pywb `/snapshot/mp_/<source_url>/<extra>`
+ *
+ * The request method, body, and a safe subset of headers are forwarded. The
+ * response is streamed back — we never buffer the whole body.
+ */
+function router_handle_adaptive(string $slug, string $target_dir, array $rest): void {
+    $started = adaptive_pywb_ensure($target_dir);
+    if ($started === null) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Snapshot server for '$slug' failed to start. Check the panel.";
+        return;
+    }
+    [$port, $pid] = $started;
+
+    $sub_path = implode('/', $rest);
+    $trailing_slash = str_ends_with(($_SERVER['REQUEST_URI'] ?? '/'), '/');
+
+    $info = adaptive_snapshot_info($target_dir);   // null guarded by ensure()
+    $source_url = $info['source_url'] ?? '';
+
+    // Decide the upstream path on pywb.
+    if ($sub_path === '') {
+        $upstream_path = '/';
+    } elseif (str_starts_with($sub_path, 'snapshot/')) {
+        $upstream_path = '/' . $sub_path . ($trailing_slash ? '/' : '');
+    } else {
+        // Treat anything else as a sub-resource of the captured page.
+        $sep = str_ends_with($source_url, '/') ? '' : '/';
+        $upstream_path = '/snapshot/mp_/' . $source_url . $sep . $sub_path . ($trailing_slash ? '/' : '');
+    }
+    $qs = $_SERVER['QUERY_STRING'] ?? '';
+    if ($qs !== '') $upstream_path .= '?' . $qs;
+
+    $upstream_url = "http://127.0.0.1:$port" . $upstream_path;
+
+    // Collect headers worth forwarding. Skip ones cURL will rebuild for us.
+    $skip = ['host', 'content-length', 'connection', 'proxy-authorization',
+             'proxy-connection', 'transfer-encoding', 'expect', 'te', 'upgrade'];
+    $fwd_headers = [];
+    foreach (getallheaders() ?: [] as $name => $value) {
+        if (in_array(strtolower($name), $skip, true)) continue;
+        $fwd_headers[] = $name . ': ' . $value;
+    }
+    $fwd_headers[] = 'X-Forwarded-For: ' . ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+    $fwd_headers[] = 'X-Pershing-Slug: ' . $slug;
+
+    $ch = curl_init($upstream_url);
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST  => $method,
+        CURLOPT_HTTPHEADER     => $fwd_headers,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_HEADER         => false,
+        CURLOPT_TIMEOUT        => 60,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_RETURNTRANSFER => false,
+        CURLOPT_WRITEFUNCTION  => function ($_, $chunk) {
+            echo $chunk;
+            @ob_flush(); @flush();
+            return strlen($chunk);
+        },
+        CURLOPT_HEADERFUNCTION => function ($_, $header) {
+            // Pass response headers through, skipping hop-by-hop + encoding
+            // transforms cURL has already resolved for us.
+            $trim = trim($header);
+            if ($trim === '') return strlen($header);
+            if (stripos($trim, 'HTTP/') === 0) {
+                // status line — PHP applies the response code separately
+                return strlen($header);
+            }
+            $lc = strtolower(explode(':', $trim, 2)[0] ?? '');
+            $skip_resp = ['transfer-encoding', 'content-encoding', 'content-length',
+                          'connection', 'keep-alive', 'strict-transport-security'];
+            if (in_array($lc, $skip_resp, true)) return strlen($header);
+            header($trim, false);
+            return strlen($header);
+        },
+    ]);
+    if (in_array($method, ['POST','PUT','PATCH','DELETE'], true)) {
+        $body = file_get_contents('php://input') ?: '';
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+    }
+
+    // Disable PHP output buffering so the stream flushes to the client as pywb
+    // writes it. Needed for SSE / large pages.
+    while (ob_get_level()) ob_end_clean();
+
+    $ok = curl_exec($ch);
+    if ($ok === false) {
+        http_response_code(502);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Snapshot server upstream error: " . curl_error($ch);
+    } else {
+        http_response_code((int) curl_getinfo($ch, CURLINFO_HTTP_CODE) ?: 502);
+    }
+    curl_close($ch);
 }
 
 function router_mime_for(string $ext): string {
