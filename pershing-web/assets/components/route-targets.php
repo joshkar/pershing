@@ -75,12 +75,12 @@
         <div class="cred-mode-options" id="cred-mode-options">
           <div class="checkbox-row" style="gap:var(--space-2)">
             <label class="radio">
-              <input type="radio" name="mode" value="clone" checked onchange="toggleModeUI()">
-              <span>Clone <em style="font-style:normal;color:var(--text-muted)">(static copy)</em></span>
+              <input type="radio" name="mode" value="adaptive" checked onchange="toggleModeUI()">
+              <span>Adaptive <em style="font-style:normal;color:var(--text-muted)">(Loom engine · default · handles SPAs)</em></span>
             </label>
             <label class="radio">
-              <input type="radio" name="mode" value="adaptive" onchange="toggleModeUI()">
-              <span>Adaptive <em style="font-style:normal;color:var(--text-muted)">(Loom engine · handles SPAs)</em></span>
+              <input type="radio" name="mode" value="clone" onchange="toggleModeUI()">
+              <span>Clone <em style="font-style:normal;color:var(--text-muted)">(legacy static copy)</em></span>
             </label>
             <label class="radio">
               <input type="radio" name="mode" value="proxy" onchange="toggleModeUI()">

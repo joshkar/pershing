@@ -2,6 +2,14 @@
 /**
  * cloner.php — fetch a target URL and save a self-contained copy locally.
  *
+ * @deprecated Since the adaptive engine (Loom) landed, new targets should be
+ *             created in `adaptive` mode. This static cloner stays wired in
+ *             only for backward compatibility with existing targets that were
+ *             captured before the switch. Create new targets through
+ *             api/clone_v2.php (mode: adaptive) — not api/targets.php
+ *             action=create (mode: clone). Scheduled for removal once all
+ *             legacy targets have been re-captured or retired.
+ *
  *   $result = cloner_clone(
  *       'https://example.com/login',
  *       __DIR__ . '/../targets/tg_a7f3b2',
