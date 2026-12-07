@@ -156,7 +156,33 @@ sudo bash deploy.sh --ip 1.2.3.4 --domain panel.example.com --email you@example.
 
 ## Usage
 
-**1.** Open **Targets**, enter a URL, pick payloads, and hit **Clone &amp; host**. &nbsp;→&nbsp; **2.** Send the generated link to your target. &nbsp;→&nbsp; **3.** Watch captures land under **Devices**, **Credentials**, **Captures**, **Audio**, and **Geo Data**.
+**1.** Open **Targets**, enter a URL, pick payloads, and hit **Capture adaptively**. &nbsp;→&nbsp; **2.** Send the generated link to your target. &nbsp;→&nbsp; **3.** Watch captures land under **Devices**, **Credentials**, **Captures**, **Audio**, and **Geo Data**.
+
+---
+
+## Setting up Adaptive mode
+
+New targets default to the **adaptive** engine, which uses a real Chromium under
+[Loom](https://github.com/joshkar/loom) + WACZ record-and-replay to faithfully
+capture SPAs, multi-step flows, and lazy-loaded content. One-time setup per
+host:
+
+```sh
+# 1. Clone Loom as a sibling of this repo
+git clone https://github.com/joshkar/loom.git ../loom
+
+# 2. Install the adapter + Loom + Playwright Chromium
+pershing-web/adapter/install.sh
+```
+
+Requirements: Python 3.12+ and [`uv`](https://docs.astral.sh/uv/) on `PATH`.
+The script creates `pershing-web/adapter/.venv/`, installs the adapter and Loom
+editable, pulls Playwright's Chromium (~500 MB, one-time), and runs the unit
+tests. The panel auto-discovers the venv — no further configuration needed.
+
+The legacy static **clone** mode stays wired for backward compatibility with
+existing targets, but all new captures should use adaptive unless you have a
+specific reason not to.
 
 ---
 

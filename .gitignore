@@ -13,3 +13,11 @@ pershing-web/data/.update-backup-*
 
 # local credentials — never commit
 pershing-web/config.php
+
+# Python adapter artifacts (venv, caches, Playwright state)
+pershing-web/adapter/.venv/
+pershing-web/adapter/__pycache__/
+pershing-web/adapter/.pytest_cache/
+pershing-web/adapter/.ruff_cache/
+pershing-web/adapter/**/__pycache__/
+pershing-web/adapter/**/*.egg-info/
