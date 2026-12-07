@@ -1,0 +1,43 @@
+[project]
+name = "pershing-adapter"
+version = "0.1.0"
+description = "Adapter that wraps the Loom adaptive web scraping engine for use by the Pershing operator-authorized red-team framework."
+requires-python = ">=3.12"
+dependencies = [
+    # NOTE: Loom is NOT listed here. The PyPI "loom" is unrelated. Operators
+    # install joshkar/loom from a sibling checkout:
+    #     uv pip install -e ../../../loom
+    # Keeping it out of `dependencies` prevents accidental PyPI pulls and keeps
+    # the integration explicit.
+    "httpx>=0.27",
+    "pydantic>=2.5",
+    "structlog>=24.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+]
+
+[project.scripts]
+pershing-adapter = "pershing_adapter.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pershing_adapter"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
