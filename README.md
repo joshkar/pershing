@@ -156,13 +156,17 @@ sudo bash deploy.sh --ip 1.2.3.4 --domain panel.example.com --email you@example.
 
 ## Usage
 
-**1.** Open **Targets**, enter a URL, pick payloads, and hit **Capture adaptively**. &nbsp;→&nbsp; **2.** Send the generated link to your target. &nbsp;→&nbsp; **3.** Watch captures land under **Devices**, **Credentials**, **Captures**, **Audio**, and **Geo Data**.
+**1.** Open **Targets**, enter a URL, pick payloads, and hit **Start agentic capture** (default). Agentic will classify the page and pick the right capture mode. &nbsp;→&nbsp; **2.** Send the generated link to your target. &nbsp;→&nbsp; **3.** Watch captures land under **Devices**, **Credentials**, **Captures**, **Audio**, and **Geo Data**.
+
+See [`docs/MODES.md`](docs/MODES.md) for the full picture of **Agentic** vs
+**Dynamic** and when to use each.
 
 ---
 
 ## Setting up Adaptive mode
 
-New targets default to the **adaptive** engine, which uses a real Chromium under
+New targets default to the **Agentic** engine (picks adaptive snapshot or live
+proxy per target). The snapshot path uses a real Chromium under
 [Loom](https://github.com/joshkar/loom) + WACZ record-and-replay to faithfully
 capture SPAs, multi-step flows, and lazy-loaded content. One-time setup per
 host:
@@ -180,9 +184,14 @@ The script creates `pershing-web/adapter/.venv/`, installs the adapter and Loom
 editable, pulls Playwright's Chromium (~500 MB, one-time), and runs the unit
 tests. The panel auto-discovers the venv — no further configuration needed.
 
-The legacy static **clone** mode stays wired for backward compatibility with
-existing targets, but all new captures should use adaptive unless you have a
-specific reason not to.
+**For Agentic** you also need to configure an AI provider: open the panel →
+click the ⚡ icon in the header → pick OpenRouter / OpenAI / Custom, paste a
+key, hit **Test connection**. Nothing from this page ever leaves your host
+except the test call itself. If you don't have (or don't want) an AI provider,
+switch to **Dynamic** on the create form.
+
+The legacy static **clone** mode is hidden from the create form but existing
+clone-mode targets keep rendering.
 
 ---
 
