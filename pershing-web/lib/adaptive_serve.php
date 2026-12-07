@@ -115,6 +115,18 @@ function adaptive_pywb_ensure(string $target_dir): ?array {
     $pywb_dir = adaptive_pywb_dir($target_dir);
     @mkdir($pywb_dir, 0755, true);
 
+    // Guard against two concurrent first-hits racing to start pywb: whoever
+    // takes the lock starts; the loser re-reads state after the leader writes
+    // port+pid and uses that. Blocking is fine — starting pywb is a few ms.
+    $lock = @fopen($pywb_dir . '/start.lock', 'c+');
+    if ($lock && flock($lock, LOCK_EX)) {
+        [$port2, $pid2] = adaptive_pywb_read_state($target_dir);
+        if (adaptive_pywb_alive($pid2, $port2)) {
+            flock($lock, LOCK_UN); fclose($lock);
+            return [$port2, $pid2];
+        }
+    }
+
     $new_port = adaptive_free_port();
     // Reuse Loom's own entry point so collection layout + config match the
     // builder exactly.
@@ -129,10 +141,14 @@ function adaptive_pywb_ensure(string $target_dir): ?array {
     $output = [];
     exec('/bin/sh -c ' . escapeshellarg($cmd), $output);
     $new_pid = isset($output[0]) ? (int) trim((string) $output[0]) : 0;
-    if ($new_pid <= 0) return null;
+    if ($new_pid <= 0) {
+        if (isset($lock) && $lock) { flock($lock, LOCK_UN); fclose($lock); }
+        return null;
+    }
 
     @file_put_contents($pywb_dir . '/port', (string) $new_port);
     @file_put_contents($pywb_dir . '/pid',  (string) $new_pid);
+    if (isset($lock) && $lock) { flock($lock, LOCK_UN); fclose($lock); }
 
     // Wait for pywb to accept connections.
     $deadline_us = (int) (microtime(true) * 1000) + ADAPTIVE_PYWB_BOOT_MS;

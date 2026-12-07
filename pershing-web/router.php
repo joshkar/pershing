@@ -97,7 +97,7 @@ if ($slug !== '' && cloner_valid_slug($slug)) {
         // ── Adaptive mode — reverse-proxy to the target's pywb snapshot server ──
         if ($mode === 'adaptive') {
             require_once __DIR__ . '/lib/adaptive_serve.php';
-            router_handle_adaptive($slug, $target_dir, $rest);
+            router_handle_adaptive($slug, $target_dir, $rest, $path);
             exit;
         }
 
@@ -173,7 +173,7 @@ function router_serve_file(string $path): void {
  * The request method, body, and a safe subset of headers are forwarded. The
  * response is streamed back — we never buffer the whole body.
  */
-function router_handle_adaptive(string $slug, string $target_dir, array $rest): void {
+function router_handle_adaptive(string $slug, string $target_dir, array $rest, string $path): void {
     $started = adaptive_pywb_ensure($target_dir);
     if ($started === null) {
         http_response_code(503);
@@ -184,7 +184,9 @@ function router_handle_adaptive(string $slug, string $target_dir, array $rest): 
     [$port, $pid] = $started;
 
     $sub_path = implode('/', $rest);
-    $trailing_slash = str_ends_with(($_SERVER['REQUEST_URI'] ?? '/'), '/');
+    // Use the parsed path, not raw REQUEST_URI, so a query string like
+    // `?foo=bar/` doesn't look like a trailing slash on the URL itself.
+    $trailing_slash = str_ends_with($path, '/');
 
     $info = adaptive_snapshot_info($target_dir);   // null guarded by ensure()
     $source_url = $info['source_url'] ?? '';
@@ -205,8 +207,11 @@ function router_handle_adaptive(string $slug, string $target_dir, array $rest): 
     $upstream_url = "http://127.0.0.1:$port" . $upstream_path;
 
     // Collect headers worth forwarding. Skip ones cURL will rebuild for us.
+    // Also drop panel-origin auth/cookies so they can't leak to pywb when the
+    // operator browses the snapshot from the same browser as the panel.
     $skip = ['host', 'content-length', 'connection', 'proxy-authorization',
-             'proxy-connection', 'transfer-encoding', 'expect', 'te', 'upgrade'];
+             'proxy-connection', 'transfer-encoding', 'expect', 'te', 'upgrade',
+             'authorization', 'cookie'];
     $fwd_headers = [];
     foreach (getallheaders() ?: [] as $name => $value) {
         if (in_array(strtolower($name), $skip, true)) continue;
