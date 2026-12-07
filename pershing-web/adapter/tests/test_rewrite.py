@@ -66,13 +66,13 @@ def test_inline_non_auth_url_is_untouched():
 
 def test_inline_auth_absolute_other_host_untouched():
     html = "fetch('https://other.site/login')"
-    out, n = rewrite_inline_auth_urls(html, CAP, HOST)
+    _out, n = rewrite_inline_auth_urls(html, CAP, HOST)
     assert n == 0
 
 
 def test_inline_auth_absolute_same_host_rewritten():
     html = f"fetch('https://{HOST}/oauth/token')"
-    out, n = rewrite_inline_auth_urls(html, CAP, HOST)
+    _out, n = rewrite_inline_auth_urls(html, CAP, HOST)
     assert n == 1
 
 
