@@ -79,11 +79,15 @@
               <span>Clone <em style="font-style:normal;color:var(--text-muted)">(static copy)</em></span>
             </label>
             <label class="radio">
+              <input type="radio" name="mode" value="adaptive" onchange="toggleModeUI()">
+              <span>Adaptive <em style="font-style:normal;color:var(--text-muted)">(Loom engine · handles SPAs)</em></span>
+            </label>
+            <label class="radio">
               <input type="radio" name="mode" value="proxy" onchange="toggleModeUI()">
               <span>Proxy <em style="font-style:normal;color:var(--text-muted)">(live MITM relay)</em></span>
             </label>
           </div>
-          <span class="form-hint">// clone = one-time snapshot · proxy = live transparent relay with session hijack + credential verification</span>
+          <span class="form-hint">// clone = one-time snapshot · adaptive = record-first snapshot with JS/XHR/lazy-load preserved · proxy = live transparent relay with session hijack + credential verification</span>
         </div>
         <span class="form-hint">// enable modules within engagement scope</span>
       </div>
@@ -94,6 +98,16 @@
           <div class="alert-content">
             <div class="alert-title">PROXY MODE</div>
             <div class="alert-body">Traffic is relayed live through your server. Credentials are auto-sniffed, verified, and sessions are hijacked on successful login. No static clone is created.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" id="adaptive-info" style="display:none">
+        <div class="alert alert-info" style="margin:0">
+          <div class="alert-icon"><svg class="icon icon-md"><use href="#i-info"/></svg></div>
+          <div class="alert-content">
+            <div class="alert-title">ADAPTIVE MODE</div>
+            <div class="alert-body">Backed by the Loom engine (Playwright + WACZ record-and-replay). Captures SPAs, multi-step flows, lazy-loaded assets correctly; forms are rewritten in the archive with full integrity tracking (<code>derived=true</code> + <code>original_sha256</code>). Takes a bit longer than static clone; runs as a detached background job the panel polls.</div>
           </div>
         </div>
       </div>
@@ -317,13 +331,19 @@
   const $editSaveSpinner = document.getElementById('t-edit-save-spinner');
   const $editOpenLive    = document.getElementById('t-edit-open-live');
 
-  /* Mode toggle: change button label, show proxy info. */
+  /* Mode toggle: change button label, show the matching info panel. */
   function toggleModeUI() {
-    const proxyEl = document.querySelector('input[name="mode"][value="proxy"]');
-    const isProxy = proxyEl && proxyEl.checked;
-    document.getElementById('proxy-info').style.display = isProxy ? '' : 'none';
-    $btnLabel.textContent = isProxy ? 'Create proxy' : 'Clone & host';
-    document.querySelector('.create-progress-label').textContent = isProxy ? 'Creating…' : 'Cloning…';
+    const mode = (document.querySelector('input[name="mode"]:checked') || {}).value || 'clone';
+    document.getElementById('proxy-info').style.display    = mode === 'proxy'    ? '' : 'none';
+    document.getElementById('adaptive-info').style.display = mode === 'adaptive' ? '' : 'none';
+    const label = mode === 'proxy'
+      ? 'Create proxy'
+      : (mode === 'adaptive' ? 'Capture adaptively' : 'Clone & host');
+    $btnLabel.textContent = label;
+    const progressLabel = mode === 'proxy'
+      ? 'Creating…'
+      : (mode === 'adaptive' ? 'Capturing…' : 'Cloning…');
+    document.querySelector('.create-progress-label').textContent = progressLabel;
   }
   window.toggleModeUI = toggleModeUI;
 
@@ -442,18 +462,41 @@
     stopPoll();
 
     try {
+      const mode = (document.querySelector('input[name="mode"]:checked') || {}).value || 'clone';
       const fd = new FormData($form);
-      fd.append('action', 'create');
-      const res = await fetch(API, { method: 'POST', body: fd, credentials: 'same-origin' });
-      const text = await res.text();
-      let json;
-      try { json = JSON.parse(text); } catch { throw new Error('Server returned invalid response: ' + text.substring(0, 200)); }
-      if (!res.ok || !json.ok) throw new Error(json.error || 'create failed');
 
-      $form.reset();
-      updateSlugPreview();
-      fireToast('success', 'TARGET CREATED', 'Now hosted at ' + liveUrlFor(json.target.slug));
-      await loadTargets(false);
+      if (mode === 'adaptive') {
+        // Adaptive runs in the background: start, then poll until done.
+        fd.append('action', 'start');
+        const res = await fetch('api/clone_v2.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+        const json = await res.json().catch(() => ({ ok: false, error: 'invalid server response' }));
+        if (!res.ok || !json.ok) throw new Error(json.error || 'adaptive start failed');
+        const slug = json.slug;
+        fireToast('success', 'ADAPTIVE CAPTURE STARTED', 'slug: ' + slug + ' · polling…');
+        const terminal = await pollAdaptive(slug);
+        if (terminal.state === 'done') {
+          fireToast('success', 'CAPTURE DONE', slug + ' · derived=' + (terminal.derived ? 'yes' : 'no') + ' · zero_external=' + (terminal.zero_external ? 'yes' : 'no'));
+          $form.reset();
+          updateSlugPreview();
+        } else if (terminal.state === 'failed') {
+          throw new Error('capture failed. stderr tail: ' + (terminal.stderr_tail || '').slice(-300));
+        } else if (terminal.state === 'cancelled') {
+          fireToast('error', 'CAPTURE CANCELLED', slug);
+        }
+        await loadTargets(false);
+      } else {
+        fd.append('action', 'create');
+        const res = await fetch(API, { method: 'POST', body: fd, credentials: 'same-origin' });
+        const text = await res.text();
+        let json;
+        try { json = JSON.parse(text); } catch { throw new Error('Server returned invalid response: ' + text.substring(0, 200)); }
+        if (!res.ok || !json.ok) throw new Error(json.error || 'create failed');
+
+        $form.reset();
+        updateSlugPreview();
+        fireToast('success', 'TARGET CREATED', 'Now hosted at ' + liveUrlFor(json.target.slug));
+        await loadTargets(false);
+      }
     } catch (e) {
       $errMsg.textContent = e.message;
       $err.style.display = '';
@@ -464,14 +507,34 @@
   }
   window.createTarget = createTarget;
 
+  // Poll /api/clone_v2.php?action=status&slug=… until terminal state.
+  async function pollAdaptive(slug) {
+    const DEADLINE_MS = 5 * 60 * 1000;   // 5 min
+    const INTERVAL_MS = 1500;
+    const start = Date.now();
+    while (true) {
+      await new Promise(r => setTimeout(r, INTERVAL_MS));
+      const r = await fetch('api/clone_v2.php?action=status&slug=' + encodeURIComponent(slug), { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('status poll failed: ' + r.status);
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'status error');
+      if (j.state === 'done' || j.state === 'failed' || j.state === 'cancelled') return j;
+      if (Date.now() - start > DEADLINE_MS) throw new Error('adaptive capture exceeded 5 min; check targets/' + slug + '/_run/ for logs');
+    }
+  }
+
   function setCreateBusy(busy) {
-    const isProxy = document.querySelector('input[name="mode"][value="proxy"]').checked;
+    const mode = (document.querySelector('input[name="mode"]:checked') || {}).value || 'clone';
     $btn.disabled              = busy;
     $btnIcon.style.display     = busy ? 'none' : '';
     $btnSpinner.style.display  = busy ? '' : 'none';
-    $btnLabel.textContent      = busy
-      ? (isProxy ? 'Creating…' : 'Cloning…')
-      : (isProxy ? 'Create proxy' : 'Clone & host');
+    const busyLabel = mode === 'proxy'
+      ? 'Creating…'
+      : (mode === 'adaptive' ? 'Capturing…' : 'Cloning…');
+    const idleLabel = mode === 'proxy'
+      ? 'Create proxy'
+      : (mode === 'adaptive' ? 'Capture adaptively' : 'Clone & host');
+    $btnLabel.textContent      = busy ? busyLabel : idleLabel;
     $progress.style.display    = busy ? '' : 'none';
   }
 
