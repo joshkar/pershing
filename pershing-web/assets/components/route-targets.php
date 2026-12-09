@@ -19,7 +19,6 @@
   <div class="form-card">
     <div class="form-card-header">
       <div class="form-card-title">// new target</div>
-      <div class="form-card-sub">Clone a URL and host it under a clean slug.</div>
     </div>
 
     <form id="target-create-form" autocomplete="off" onsubmit="createTarget(event)">
@@ -29,7 +28,6 @@
         <input id="t-url" name="url" type="url" class="form-input"
                placeholder="https://example.com/login"
                required>
-        <span class="form-hint">// http or https · the page is fetched once, assets inlined locally</span>
       </div>
 
       <div class="form-group">
@@ -45,20 +43,12 @@
             <svg class="icon icon-sm"><use href="#i-x"/></svg>
           </button>
         </div>
-        <span class="form-hint">// will be served at <code id="t-slug-preview">/</code> · 1–32 chars · lowercase letters, digits, “-”, “_”</span>
+        <span class="form-hint">// a-z 0-9 _ - · max 32 · served at <code id="t-slug-preview">/</code></span>
       </div>
 
       <div class="form-group" id="payloads-group">
-        <label class="form-label">Payloads</label>
+        <label class="form-label">Optional payloads</label>
         <div class="checkbox-row">
-          <label class="checkbox" title="Always on — device fingerprint is collected on every visit">
-            <input type="checkbox" checked disabled>
-            <span>device-info <em style="font-style:normal;color:var(--text-muted)">(always)</em></span>
-          </label>
-          <label class="checkbox" title="Always on — form submissions are intercepted on every visit">
-            <input type="checkbox" checked disabled>
-            <span>credentials <em style="font-style:normal;color:var(--text-muted)">(always)</em></span>
-          </label>
           <label class="checkbox">
             <input type="checkbox" name="payloads[]" value="geolocation">
             <span>geolocation</span>
@@ -72,54 +62,32 @@
             <span>microphone</span>
           </label>
         </div>
+        <span class="form-hint">// device-info + credentials captured by default</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Mode</label>
         <div class="cred-mode-options" id="cred-mode-options">
-          <div class="checkbox-row" style="gap:var(--space-2)">
-            <label class="radio">
+          <div class="checkbox-row" style="gap:var(--space-2);flex-direction:column;align-items:flex-start">
+            <label class="radio" style="display:flex;align-items:center;gap:var(--space-2)">
               <input type="radio" name="mode" value="agentic" checked onchange="toggleModeUI()">
-              <span>Agentic <em style="font-style:normal;color:var(--text-muted)">(AI picks capture mode per target)</em></span>
+              <span>Agentic <em style="font-style:normal;color:var(--text-muted)">— AI picks per target</em></span>
+              <span id="agentic-nokey-warn" style="display:none;color:var(--accent-warning,#f0b429);font-size:0.85em;margin-left:var(--space-2)">
+                <svg class="icon icon-sm" style="vertical-align:middle"><use href="#i-alert-triangle"/></svg>
+                AI provider needed —
+                <a href="#" onclick="openAiSettings();return false" style="color:inherit;text-decoration:underline">Settings</a>
+              </span>
             </label>
-            <label class="radio">
+            <label class="radio" style="display:flex;align-items:center;gap:var(--space-2)">
               <input type="radio" name="mode" value="dynamic" onchange="toggleModeUI()">
-              <span>Dynamic <em style="font-style:normal;color:var(--text-muted)">(snapshot + optional live proxy)</em></span>
+              <span>Dynamic <em style="font-style:normal;color:var(--text-muted)">— snapshot (+ optional live proxy)</em></span>
             </label>
           </div>
-          <span class="form-hint">// Agentic classifies each target and picks adaptive snapshot or live proxy automatically · Dynamic gives you manual control</span>
           <div style="margin-top:var(--space-2);display:none" id="dynamic-proxy-wrap">
             <label class="checkbox">
               <input type="checkbox" id="dynamic-proxy-toggle" name="dynamic_proxy" value="1">
-              <span>Enable MITM proxy for this target <em style="font-style:normal;color:var(--text-muted)">// live relay + session hijack</em></span>
+              <span>Enable MITM proxy <em style="font-style:normal;color:var(--text-muted)">— live relay + session hijack</em></span>
             </label>
-          </div>
-        </div>
-        <span class="form-hint">// enable modules within engagement scope</span>
-      </div>
-
-      <div class="form-group" id="agentic-info" style="display:block">
-        <div class="alert alert-info" style="margin:0">
-          <div class="alert-icon"><svg class="icon icon-md"><use href="#i-zap"/></svg></div>
-          <div class="alert-content">
-            <div class="alert-title">AGENTIC MODE</div>
-            <div class="alert-body">Fetches the root URL once, classifies it (landing / login / 2FA-login), then picks the capture strategy. Content and plain login pages land as adaptive snapshots with form rewriting; flows that need live server round-trips (2FA, OTP, identifier-first wizards) switch to live proxy automatically. Needs the AI provider configured in <a href="#" onclick="openAiSettings();return false">Settings → AI Provider</a>.</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-group" id="dynamic-info" style="display:none">
-        <div class="alert alert-info" style="margin:0">
-          <div class="alert-icon"><svg class="icon icon-md"><use href="#i-info"/></svg></div>
-          <div class="alert-content">
-            <div class="alert-title">DYNAMIC MODE</div>
-            <div class="alert-body">Adaptive snapshot by default — Loom (Playwright + WACZ) captures SPAs, multi-step flows and lazy-loaded assets; forms in the archive are rewritten to the capture endpoint with integrity tracking. Enable the checkbox above to use live MITM proxy instead (relay + session hijack, no snapshot).</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-group" id="agentic-nokey-warn" style="display:none">
-        <div class="alert alert-warning" style="margin:0">
-          <div class="alert-icon"><svg class="icon icon-md"><use href="#i-alert-triangle"/></svg></div>
-          <div class="alert-content">
-            <div class="alert-title">AI PROVIDER NOT CONFIGURED</div>
-            <div class="alert-body">Agentic needs an AI provider for the classifier. Open <a href="#" onclick="openAiSettings();return false">Settings → AI Provider</a> to set one, or switch to Dynamic.</div>
           </div>
         </div>
       </div>
@@ -132,7 +100,7 @@
       <div id="t-create-progress" class="create-progress" style="display:none">
         <span class="spinner" aria-hidden="true"></span>
         <span class="create-progress-label">Cloning…</span>
-        <span class="create-progress-hint">// chrome render can take 5–25s for SPAs</span>
+        <span class="create-progress-hint"></span>
       </div>
 
       <div style="display:flex;gap:var(--space-2);justify-content:flex-end">
@@ -140,7 +108,7 @@
         <button type="submit" class="btn btn-primary btn-sm" id="t-create-btn">
           <svg class="icon icon-sm" id="t-create-btn-icon"><use href="#i-zap"/></svg>
           <span class="spinner spinner-sm" id="t-create-btn-spinner" style="display:none" aria-hidden="true"></span>
-          <span id="t-create-btn-label">Clone &amp; host</span>
+          <span id="t-create-btn-label">Start</span>
         </button>
       </div>
     </form>
@@ -343,32 +311,22 @@
   const $editSaveSpinner = document.getElementById('t-edit-save-spinner');
   const $editOpenLive    = document.getElementById('t-edit-open-live');
 
-  /* Mode toggle: swap info panel, show/hide dynamic-proxy checkbox, warn if
-   * agentic was picked without an AI provider configured. */
+  /* Mode toggle: show/hide dynamic-proxy checkbox + agentic warning,
+   * refresh submit label. The old full-width info blocks are gone — the
+   * radio label + a short inline warning cover what the operator needs. */
   function toggleModeUI() {
     const mode = (document.querySelector('input[name="mode"]:checked') || {}).value || 'agentic';
     const dynProxy = document.getElementById('dynamic-proxy-toggle');
     const dynProxyChecked = !!(dynProxy && dynProxy.checked);
 
-    document.getElementById('agentic-info').style.display = mode === 'agentic' ? '' : 'none';
-    document.getElementById('dynamic-info').style.display = mode === 'dynamic' ? '' : 'none';
     document.getElementById('dynamic-proxy-wrap').style.display = mode === 'dynamic' ? '' : 'none';
     document.getElementById('agentic-nokey-warn').style.display =
       (mode === 'agentic' && window.__pershingAIConfigured === false) ? '' : 'none';
 
-    let label;
-    let progress;
-    if (mode === 'agentic') {
-      label = 'Start agentic capture';
-      progress = 'AI classifying…';
-    } else if (dynProxyChecked) {
-      label = 'Start live proxy';
-      progress = 'Setting up proxy…';
-    } else {
-      label = 'Capture dynamically';
-      progress = 'Capturing…';
-    }
-    $btnLabel.textContent = label;
+    const progress = mode === 'agentic'
+      ? 'AI classifying…'
+      : (dynProxyChecked ? 'Setting up proxy…' : 'Capturing…');
+    $btnLabel.textContent = 'Start';
     document.querySelector('.create-progress-label').textContent = progress;
   }
   window.toggleModeUI = toggleModeUI;
@@ -607,11 +565,10 @@
     $btn.disabled              = busy;
     $btnIcon.style.display     = busy ? 'none' : '';
     $btnSpinner.style.display  = busy ? '' : 'none';
-    let busyLabel, idleLabel;
-    if (mode === 'agentic')          { busyLabel = 'AI classifying…';     idleLabel = 'Start agentic capture'; }
-    else if (useLiveProxy)           { busyLabel = 'Setting up proxy…';   idleLabel = 'Start live proxy'; }
-    else                             { busyLabel = 'Capturing…';          idleLabel = 'Capture dynamically'; }
-    $btnLabel.textContent      = busy ? busyLabel : idleLabel;
+    const busyLabel = mode === 'agentic'
+      ? 'AI classifying…'
+      : (useLiveProxy ? 'Setting up proxy…' : 'Capturing…');
+    $btnLabel.textContent      = busy ? busyLabel : 'Start';
     $progress.style.display    = busy ? '' : 'none';
   }
 
